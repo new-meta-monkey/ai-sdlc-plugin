@@ -71,6 +71,11 @@ Product repos stay clean. Governance cannot be bypassed. Team telemetry never su
    ```bash
    node scripts/install-pr-gate.mjs --stack spring-boot --org new-meta-monkey --target ../orders-api --be-contract-test
    ```
+   No clone needed either: the installer fetches its own templates from GitHub when run standalone (via `gh api` if you are logged in, else HTTPS with `GH_TOKEN`). Download just the one file and run it:
+   ```bash
+   gh api repos/new-meta-monkey/ai-sdlc-plugin/contents/scripts/install-pr-gate.mjs?ref=main --jq .content | base64 -d > install-pr-gate.mjs
+   node install-pr-gate.mjs --stack spring-boot --org new-meta-monkey --target ../orders-api --be-contract-test
+   ```
 3. Import the org ruleset template (`github-ruleset-template/org-main-protection-ruleset.json` in this repo) under Org Settings, Repository, Rulesets. Every repo enforces one required check: **enforce / AI-SDLC Governance Verdict**. The installer also copies a `CODEOWNERS` file into each product repo; the 6 ready-made caller workflows live in `product-repo-callers/` (one per stack).
 
 ## Governance rules
