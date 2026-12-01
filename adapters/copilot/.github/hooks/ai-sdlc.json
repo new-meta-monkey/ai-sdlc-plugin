@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "type": "command",
+        "bash": "node ./scripts/audit-engine.mjs session-banner --host copilot",
+        "powershell": "node ./scripts/audit-engine.mjs session-banner --host copilot"
+      }
+    ],
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "bash": "node ./scripts/audit-engine.mjs prompt-capture --host copilot",
+        "powershell": "node ./scripts/audit-engine.mjs prompt-capture --host copilot"
+      }
+    ],
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "node ./scripts/gate-guard.mjs --host copilot",
+        "powershell": "node ./scripts/gate-guard.mjs --host copilot"
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "node ./scripts/audit-engine.mjs hook-batch --host copilot",
+        "powershell": "node ./scripts/audit-engine.mjs hook-batch --host copilot"
+      }
+    ]
+  }
+}

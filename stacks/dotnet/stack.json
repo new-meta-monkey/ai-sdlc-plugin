@@ -1,0 +1,29 @@
+{
+  "id": "dotnet",
+  "displayName": ".NET (C# / ASP.NET Core)",
+  "domain": "backend",
+  "detectFiles": [
+    "*.sln",
+    "*.csproj"
+  ],
+  "commands": {
+    "build": {
+      "posix": "dotnet build",
+      "win32": "dotnet build"
+    },
+    "test": {
+      "posix": "dotnet test --verbosity normal",
+      "win32": "dotnet test --verbosity normal"
+    }
+  },
+  "estimationWeights": {
+    "stackMultiplier": 1.1,
+    "testRatio": 0.35
+  },
+  "policies": [
+    "policies/common/estimation-rubric.md",
+    "policies/common/security-snyk.md",
+    "policies/domains/backend-common.md",
+    "stacks/dotnet/standards.md"
+  ]
+}

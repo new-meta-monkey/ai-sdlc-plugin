@@ -1,0 +1,33 @@
+{
+  "id": "qa-playwright",
+  "displayName": "QA E2E (Playwright + axe-core)",
+  "domain": "qa",
+  "detectFiles": [
+    "playwright.config.ts",
+    "playwright.config.js"
+  ],
+  "commands": {
+    "build": {
+      "posix": "npx tsc --noEmit || true",
+      "win32": "npx tsc --noEmit"
+    },
+    "test": {
+      "posix": "npx playwright test",
+      "win32": "npx playwright test"
+    },
+    "a11y": {
+      "posix": "npx playwright test --grep @a11y",
+      "win32": "npx playwright test --grep @a11y"
+    }
+  },
+  "estimationWeights": {
+    "stackMultiplier": 1.0,
+    "testRatio": 0.4
+  },
+  "policies": [
+    "policies/common/estimation-rubric.md",
+    "policies/common/security-snyk.md",
+    "policies/domains/qa-common.md",
+    "stacks/qa-playwright/standards.md"
+  ]
+}

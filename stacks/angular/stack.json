@@ -1,0 +1,32 @@
+{
+  "id": "angular",
+  "displayName": "Angular (TypeScript)",
+  "domain": "frontend",
+  "detectFiles": [
+    "angular.json"
+  ],
+  "commands": {
+    "build": {
+      "posix": "npm run build",
+      "win32": "npm run build"
+    },
+    "test": {
+      "posix": "npm test -- --watch=false --browsers=ChromeHeadless || npx vitest run",
+      "win32": "npm test -- --watch=false --browsers=ChromeHeadless"
+    },
+    "a11y": {
+      "posix": "npm run lint:a11y || npm run lint",
+      "win32": "npm run lint"
+    }
+  },
+  "estimationWeights": {
+    "stackMultiplier": 1.05,
+    "testRatio": 0.3
+  },
+  "policies": [
+    "policies/common/estimation-rubric.md",
+    "policies/common/security-snyk.md",
+    "policies/domains/frontend-common.md",
+    "stacks/angular/standards.md"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "spring-boot",
+  "displayName": "Spring Boot (Java)",
+  "domain": "backend",
+  "detectFiles": [
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts"
+  ],
+  "commands": {
+    "build": {
+      "posix": "./mvnw clean compile -DskipTests || ./gradlew compileJava",
+      "win32": "mvnw.cmd clean compile -DskipTests"
+    },
+    "test": {
+      "posix": "./mvnw test || ./gradlew test",
+      "win32": "mvnw.cmd test"
+    }
+  },
+  "estimationWeights": {
+    "stackMultiplier": 1.15,
+    "testRatio": 0.35
+  },
+  "policies": [
+    "policies/common/estimation-rubric.md",
+    "policies/common/security-snyk.md",
+    "policies/domains/backend-common.md",
+    "stacks/spring-boot/standards.md"
+  ]
+}

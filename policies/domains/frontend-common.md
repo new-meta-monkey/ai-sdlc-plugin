@@ -1,0 +1,3 @@
+# Frontend Domain Standards (Angular, React & Future FE)
+- **WCAG 2.2 AA:** Semantic landmarks, native buttons/links, keyboard operability, modal focus trapping + Escape restore, visible `:focus-visible`, programmatic `<label>` + `aria-describedby` errors + `aria-invalid`, >=4.5:1 contrast, >=24x24px touch targets (44px mobile), `axe-core` + ESLint a11y passing.
+- **Security & UX:** Zero unsanitized `dangerouslySetInnerHTML`/`bypassSecurityTrust*`, prefer HttpOnly Secure cookies, `rel="noopener noreferrer"`, explicit loading/empty/error states, responsive 375/768/1440px without overlapping text.

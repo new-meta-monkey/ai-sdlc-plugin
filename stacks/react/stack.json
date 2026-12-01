@@ -1,0 +1,32 @@
+{
+  "id": "react",
+  "displayName": "React (TypeScript)",
+  "domain": "frontend",
+  "detectFiles": [
+    "package.json"
+  ],
+  "commands": {
+    "build": {
+      "posix": "npm run build",
+      "win32": "npm run build"
+    },
+    "test": {
+      "posix": "npm test -- --run || npx vitest run || npx jest --ci",
+      "win32": "npm test -- --run"
+    },
+    "a11y": {
+      "posix": "npm run test:a11y || npm run lint",
+      "win32": "npm run lint"
+    }
+  },
+  "estimationWeights": {
+    "stackMultiplier": 1.0,
+    "testRatio": 0.3
+  },
+  "policies": [
+    "policies/common/estimation-rubric.md",
+    "policies/common/security-snyk.md",
+    "policies/domains/frontend-common.md",
+    "stacks/react/standards.md"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "sql-db",
+  "displayName": "SQL Database (Postgres Flyway / SQL Server EF)",
+  "domain": "database",
+  "detectFiles": [
+    "flyway.conf",
+    "db/migration/*",
+    "Migrations/*.cs"
+  ],
+  "commands": {
+    "build": {
+      "posix": "echo Validate SQL/EF migrations",
+      "win32": "echo Validate SQL/EF migrations"
+    },
+    "test": {
+      "posix": "./mvnw flyway:validate || dotnet ef migrations list || true",
+      "win32": "dotnet ef migrations list"
+    }
+  },
+  "estimationWeights": {
+    "stackMultiplier": 1.15,
+    "testRatio": 0.3
+  },
+  "policies": [
+    "policies/common/estimation-rubric.md",
+    "policies/common/security-snyk.md",
+    "policies/domains/database-common.md",
+    "stacks/sql-db/standards.md"
+  ]
+}

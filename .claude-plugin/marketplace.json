@@ -1,0 +1,14 @@
+{
+  "name": "enterprise-ai-sdlc-factory",
+  "owner": {
+    "name": "Enterprise Platform Architecture"
+  },
+  "plugins": [
+    {
+      "name": "ai-sdlc",
+      "source": "./",
+      "description": "Enterprise AI-SDLC Software Factory v3.2 \u2014 Autopilot, Non-Blocking, Token-Efficient, Extensible.",
+      "version": "3.2.0"
+    }
+  ]
+}

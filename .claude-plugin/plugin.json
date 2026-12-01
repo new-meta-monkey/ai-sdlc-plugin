@@ -1,0 +1,22 @@
+{
+  "name": "ai-sdlc",
+  "version": "3.2.0",
+  "description": "Unified, plugin-native, token-efficient AI-SDLC Software Factory (3 Autopilot verbs + 7 standalone utilities) with schema-driven extensible phases, 3-tier non-blocking governance, SHA-256 semantic audit trail, model/skill/phase cost tracking, and local Dev Helper Workbench.",
+  "author": {
+    "name": "Enterprise Platform Architecture"
+  },
+  "license": "MIT",
+  "keywords": [
+    "ai-sdlc",
+    "software-factory",
+    "autopilot",
+    "agile",
+    "jira",
+    "github",
+    "snyk",
+    "wcag",
+    "audit",
+    "codex",
+    "copilot"
+  ]
+}

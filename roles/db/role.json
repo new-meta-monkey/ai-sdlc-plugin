@@ -1,0 +1,5 @@
+{
+  "id": "db",
+  "displayName": "Database Developer",
+  "description": "ERDs, expand-and-contract DDL migrations, query tuning, rollback verification."
+}

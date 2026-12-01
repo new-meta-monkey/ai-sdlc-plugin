@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-SDLC Dev Helper Workbench (v3.2)</title>
+  <style>
+    :root {
+      --bg:#f8fafc; --surface:#ffffff; --border:#e2e8f0; --text:#0f172a; --muted:#64748b;
+      --accent:#0f766e; --accent-dark:#115e59; --ok:#15803d; --ok-bg:#dcfce7;
+      --warn:#b45309; --warn-bg:#fef3c7; --bad:#b91c1c; --bad-bg:#fee2e2; --radius:10px;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:var(--bg); color:var(--text); line-height:1.5; padding:18px; }
+    .wrap { max-width:1320px; margin:0 auto; display:grid; gap:16px; }
+    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--border); }
+    h1 { font-size:1.35rem; font-weight:700; }
+    h2 { font-size:0.95rem; font-weight:600; margin-bottom:10px; }
+    .sub { color:var(--muted); font-size:0.84rem; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .pill { padding:4px 10px; border-radius:999px; font-size:0.75rem; font-weight:600; display:inline-flex; align-items:center; gap:5px; }
+    .pill.ok { background:var(--ok-bg); color:var(--ok); }
+    .pill.warn { background:var(--warn-bg); color:var(--warn); }
+    .pill.bad { background:var(--bad-bg); color:var(--bad); }
+    .pill.info { background:#e2e8f0; color:#334155; }
+    .stepper { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; }
+    .step-btn { border:1px solid var(--border); background:var(--surface); padding:8px 12px; border-radius:8px; font-size:0.8rem; font-weight:600; color:var(--muted); cursor:pointer; white-space:nowrap; }
+    .step-btn.active { border-color:var(--accent); color:var(--accent); background:#f0fdfa; }
+    .panel { display:none; gap:14px; }
+    .panel.active { display:grid; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:14px; }
+    .btn { background:var(--accent); color:#fff; border:none; padding:8px 14px; border-radius:6px; font-size:0.83rem; font-weight:600; cursor:pointer; }
+    .btn:hover { background:var(--accent-dark); }
+    .btn.sec { background:var(--surface); color:var(--text); border:1px solid var(--border); }
+    .btn.danger { background:var(--bad); }
+    select, input, textarea { border:1px solid var(--border); border-radius:6px; padding:7px 9px; font-size:0.84rem; background:var(--surface); color:var(--text); }
+    table { width:100%; border-collapse:collapse; font-size:0.82rem; }
+    th, td { text-align:left; padding:8px; border-bottom:1px solid var(--border); }
+    th { font-size:0.72rem; text-transform:uppercase; color:var(--muted); }
+    .md-box { background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:14px; white-space:pre-wrap; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.8rem; max-height:420px; overflow:auto; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.78rem; }
+    @media (max-width:640px) { .grid-2 { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>AI-SDLC Dev Helper Workbench</h1>
+        <p class="sub">Interactive Phase Reviewer · Gaps, Impacted Files & Mermaid Flows · 1-Click Checkpoint Decisions · Audit & Tool Insights</p>
+      </div>
+      <div class="row">
+        <select id="runSelect" aria-label="Select Run"></select>
+        <button class="btn sec" id="runDoctorBtn">Run Preflight Doctor</button>
+        <span id="modePill" class="pill info">Loading...</span>
+      </div>
+    </header>
+
+    <!-- PREFLIGHT READINESS STRIP -->
+    <section class="card" style="padding:12px 16px;">
+      <div class="row" id="doctorStrip"><span class="sub">Checking workspace tools & auth...</span></div>
+    </section>
+
+    <!-- 7-PHASE INTERACTIVE STEPPER -->
+    <nav class="stepper" role="tablist">
+      <button class="step-btn active" data-step="plan">1. Plan, Gaps & Checkpoint 1</button>
+      <button class="step-btn" data-step="docs">2. Discovery & Plan Markdown</button>
+      <button class="step-btn" data-step="build">3. Build & Mid-Build Prompt Deltas</button>
+      <button class="step-btn" data-step="quality">4. Test, Snyk, WCAG & Integration</button>
+      <button class="step-btn" data-step="review">5. Review & Checkpoint 2</button>
+      <button class="step-btn" data-step="audit">6. SHA-256 Audit & Cost</button>
+      <button class="step-btn" data-step="insights">7. Tool Improvement & Workspace</button>
+    </nav>
+
+    <!-- STEP 1: PLAN & CHECKPOINT 1 -->
+    <section class="panel active" id="step-plan">
+      <div class="card">
+        <h2>Checkpoint 1 — Human Decision Card (Plan & Base Estimation Lock)</h2>
+        <div class="row" style="margin-bottom:12px;">
+          <span id="planGatePill" class="pill warn">PENDING</span>
+          <span id="baseEstLabel" class="sub"></span>
+          <input id="overrideHoursInput" type="number" step="0.5" placeholder="Override Base Hrs (optional)" style="width:200px;" />
+          <input id="planNotesInput" placeholder="Approval or revision notes..." style="flex:1;min-width:200px;" />
+          <button class="btn" id="approvePlanBtn">Approve & Lock Plan</button>
+          <button class="btn danger" id="rejectPlanBtn">Request Changes</button>
+        </div>
+        <div id="planActionMsg" class="sub"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card"><h2>Parent Ticket & Acceptance Criteria</h2><table id="acTable"></table></div>
+        <div class="card"><h2>Gaps Found & Cross-Repo Dependencies</h2><table id="gapTable"></table></div>
+      </div>
+
+      <div class="card"><h2>Solution & Impacted Files (Blast Radius)</h2><p id="solutionText" class="sub" style="margin-bottom:10px;"></p><table id="impactTable"></table></div>
+      <div class="card"><h2>Subtasks & Per-Subtask PERT Estimation</h2><table id="subtaskTable"></table></div>
+      <div class="card"><h2>Functional / User Flow (Mermaid Source)</h2><div id="mermaidBox" class="md-box">No Mermaid flow recorded yet.</div></div>
+    </section>
+
+    <!-- STEP 2: MARKDOWN DOCS VIEWER -->
+    <section class="panel" id="step-docs">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <h2>Discovery & Final Plan Markdown Artifacts (Human & Agent Readable)</h2>
+          <select id="docSelect"></select>
+        </div>
+        <div id="docViewer" class="md-box">No Markdown artifacts generated for this run yet.</div>
+      </div>
+    </section>
+
+    <!-- STEP 3: BUILD & MID-BUILD ADDITIONS -->
+    <section class="panel" id="step-build">
+      <div class="card">
+        <h2>Explicit Mid-Build Prompt Additions (Separate from Immutable Gate 1 Baseline)</h2>
+        <div class="row" style="margin-bottom:12px;">
+          <input id="addSummary" placeholder="Log explicit additional requirement added mid-build..." style="flex:1;min-width:260px;" />
+          <input id="addAc" placeholder="AC ID (e.g. AC-4)" style="width:130px;" />
+          <input id="addDelta" type="number" step="0.5" placeholder="+Hours" style="width:95px;" />
+          <button class="btn" id="logAddBtn">Record Scope Addition</button>
+        </div>
+        <table id="addTable"></table>
+      </div>
+    </section>
+
+    <!-- STEP 4: QUALITY & INTEGRATION -->
+    <section class="panel" id="step-quality">
+      <div class="card"><h2>Test, Snyk, WCAG 2.2 AA, DB Rollback & Phase Summaries</h2><table id="qualityTable"></table></div>
+    </section>
+
+    <!-- STEP 5: REVIEW & CHECKPOINT 2 -->
+    <section class="panel" id="step-review">
+      <div class="card">
+        <h2>Checkpoint 2 — Ship & Audited Waiver Sign-Off</h2>
+        <div class="row" style="margin-bottom:10px;">
+          <span id="shipGatePill" class="pill warn">PENDING</span>
+          <label class="sub"><input type="checkbox" id="waiveSec" /> Waive Snyk</label>
+          <label class="sub"><input type="checkbox" id="waiveA11y" /> Waive WCAG</label>
+          <label class="sub"><input type="checkbox" id="waiveDb" /> Waive DB Rollback</label>
+          <input id="shipNotes" placeholder="Sign-off / waiver justification..." style="flex:1;min-width:200px;" />
+          <button class="btn" id="approveShipBtn">Approve Ship</button>
+        </div>
+        <div id="shipActionMsg" class="sub"></div>
+      </div>
+      <div class="card"><h2>Linked Pull Requests & Subagent Review Yield</h2><table id="prTable"></table></div>
+    </section>
+
+    <!-- STEP 6: SHA-256 AUDIT & COST -->
+    <section class="panel" id="step-audit">
+      <div class="grid-2">
+        <div class="card"><h2>Model / Skill / Phase Cost Breakdown</h2><table id="costTable"></table></div>
+        <div class="card"><h2>Compact Semantic SHA-256 Audit Ledger</h2><table id="auditTable"></table></div>
+      </div>
+    </section>
+
+    <!-- STEP 7: TOOL IMPROVEMENT & WORKSPACE -->
+    <section class="panel" id="step-insights">
+      <div class="grid-2">
+        <div class="card"><h2>Tool & Factory Improvement Diagnostics</h2><table id="insightTable"></table></div>
+        <div class="card"><h2>Registered Multi-Repo Workspace (`workspace.json`)</h2><table id="wsTable"></table></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SAMPLE_STATE = {
+      runId: "preview-run",
+      title: "Preview Mode — Run /ai-sdlc:start to populate live data",
+      phase: "AWAITING_PLAN_APPROVAL",
+      governanceProfile: "enterprise",
+      autonomyLevel: "L2-autopilot",
+      riskTier: "medium",
+      estimation: { initialBaseHours: 28, lockedBaseHours: null, storyPoints: 5 },
+      gates: { plan: { status: "PENDING" }, ship: { status: "PENDING" } },
+      costs: { totalCostUsd: 1.42, byModel: { "claude-sonnet-5-5": { turns: 18, costUsd: 1.42 } }, byPhase: { PLANNING: { turns: 18, costUsd: 1.42 } } },
+      quality: { tests: { passed: 0, failed: 0 }, snyk: { criticalOpen: 0, highOpen: 0, fixedCount: 0 }, a11y: { applicable: true, criticalOpen: 0, seriousOpen: 0, fixedCount: 0 }, db: { applicable: false }, remediationLoops: 0 },
+      ticketTrace: {
+        parentTicket: { id: "ORD-400", title: "Sample Cross-Repo Initiative", acs: [{ id: "AC-1", text: "Display loyalty balance in accessible cart drawer", status: "OPEN" }] },
+        analysis: {
+          gapsFound: [{ id: "GAP-1", area: "api-contract", severity: "HIGH", detail: "Missing loyaltyPointsBalance field in cart DTO" }],
+          dependencies: [{ id: "DEP-1", from: "orders-web", to: "orders-api", artifact: "contracts/orders-v2.yaml" }],
+          solution: {
+            summary: "Additive Spring Boot DTO + standalone OnPush Angular drawer with CDK focus trap.",
+            mermaidFlow: "sequenceDiagram\n  User->>Angular: Open Cart Drawer\n  Angular->>SpringBoot: GET /api/v2/cart\n  SpringBoot-->>Angular: { items, loyaltyPointsBalance }",
+            impactedFiles: [{ repo: "orders-api", path: "src/main/java/CartDto.java", action: "MODIFY", risk: "medium", loc: 24 }]
+          }
+        },
+        subtasks: [{ id: "ORD-401", repo: "orders-api", stack: "spring-boot", title: "Add loyaltyPointsBalance to Cart API", coversAcs: ["AC-1"], estimation: { size: "M", baseHours: 14 } }],
+        buildScopeAdditions: [],
+        phaseTraces: {}
+      },
+      toolInsights: { remediationCauses: {}, warnOverrides: [], subagentYield: {}, guidanceWaits: 0 },
+      artifacts: { pullRequests: [] }
+    };
+
+    let data = { state: SAMPLE_STATE, docs: [], audit: [], workspace: { repos: [] }, doctor: null };
+
+    document.querySelectorAll(".step-btn").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".step-btn").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      document.getElementById("step-" + b.dataset.step).classList.add("active");
+    }));
+
+    async function load(runId) {
+      try {
+        const res = await fetch("/api/state" + (runId ? `?run=${encodeURIComponent(runId)}` : ""));
+        if (!res.ok) throw new Error();
+        const d = await res.json();
+        data = { ...d, state: d.state || SAMPLE_STATE };
+        runSelect.innerHTML = (d.runIds || []).map(id => `<option value="${id}" ${id === d.selectedId ? "selected" : ""}>${id}</option>`).join("") || `<option value="">Preview Mode</option>`;
+        modePill.className = d.state ? "pill ok" : "pill warn";
+        modePill.textContent = d.state ? `${d.state.phase} · ${d.state.autonomyLevel}` : "Preview (No Active Run)";
+      } catch {
+        modePill.className = "pill warn"; modePill.textContent = "Static Preview";
+      }
+      render();
+    }
+
+    function render() {
+      const st = data.state || SAMPLE_STATE;
+      const doc = data.doctor;
+      if (doc) {
+        const p = (label, ok, extra = "") => `<span class="pill ${ok ? "ok" : "warn"}">${label}: ${ok ? "OK" : "CHECK"} ${extra}</span>`;
+        doctorStrip.innerHTML = p("Node", doc.checks?.node?.ok, doc.checks?.node?.version || "") +
+          p("Git", doc.checks?.git?.ok && doc.checks?.gitUser?.ok) +
+          p("Snyk", doc.checks?.snyk?.ok, doc.checks?.snyk?.ok ? "" : "(CI-Hybrid)") +
+          p("GitHub MCP", doc.mcp?.githubMcp) +
+          p("Jira MCP", doc.mcp?.jiraMcp) +
+          p("E2E Auth", doc.e2eAuth?.envs?.some(e => e.valid), doc.e2eAuth?.present ? "" : "(Local Mock)");
+      }
+
+      planGatePill.textContent = `Plan Gate: ${st.gates?.plan?.status || "PENDING"}`;
+      planGatePill.className = `pill ${st.gates?.plan?.status === "APPROVED" ? "ok" : "warn"}`;
+      baseEstLabel.textContent = `Base Est: ${st.estimation?.lockedBaseHours ?? st.estimation?.initialBaseHours ?? 0}h | Risk: ${st.riskTier}`;
+
+      shipGatePill.textContent = `Ship Gate: ${st.gates?.ship?.status || "PENDING"}`;
+      shipGatePill.className = `pill ${st.gates?.ship?.status === "APPROVED" ? "ok" : "warn"}`;
+
+      const tt = st.ticketTrace || {};
+      acTable.innerHTML = `<thead><tr><th>AC</th><th>Description</th><th>Status</th></tr></thead><tbody>` +
+        ((tt.parentTicket?.acs || []).map(a => `<tr><td class="mono">${a.id}</td><td>${a.text}</td><td><span class="pill info">${a.status}</span></td></tr>`).join("") || `<tr><td colspan="3">No ACs recorded yet</td></tr>`) + `</tbody>`;
+
+      const gapRows = [
+        ...(tt.analysis?.gapsFound || []).map(g => `<tr><td><span class="pill bad">GAP</span></td><td>${g.area || ""}</td><td>${g.detail || ""}</td></tr>`),
+        ...(tt.analysis?.dependencies || []).map(d => `<tr><td><span class="pill info">DEP</span></td><td>${d.from || ""} → ${d.to || ""}</td><td>${d.artifact || ""}</td></tr>`)
+      ].join("");
+      gapTable.innerHTML = `<thead><tr><th>Type</th><th>Area / Link</th><th>Detail</th></tr></thead><tbody>${gapRows || `<tr><td colspan="3">No gaps or dependencies recorded</td></tr>`}</tbody>`;
+
+      solutionText.textContent = tt.analysis?.solution?.summary || "No solution summary recorded yet.";
+      impactTable.innerHTML = `<thead><tr><th>Repo</th><th>File</th><th>Action</th><th>Risk</th><th>LOC</th></tr></thead><tbody>` +
+        ((tt.analysis?.solution?.impactedFiles || []).map(f => `<tr><td>${f.repo}</td><td class="mono">${f.path}</td><td>${f.action}</td><td><span class="pill ${f.risk === "high" ? "bad" : (f.risk === "medium" ? "warn" : "ok")}">${f.risk}</span></td><td>${f.loc || "-"}</td></tr>`).join("") || `<tr><td colspan="5">No impacted files recorded yet</td></tr>`) + `</tbody>`;
+
+      subtaskTable.innerHTML = `<thead><tr><th>ID</th><th>Repo</th><th>Stack</th><th>Title</th><th>ACs</th><th>Base Hrs</th></tr></thead><tbody>` +
+        ((tt.subtasks || []).map(s => `<tr><td class="mono">${s.id}</td><td>${s.repo}</td><td>${s.stack}</td><td>${s.title}</td><td>${(s.coversAcs || []).join(", ")}</td><td><strong>${s.estimation?.baseHours ?? 0}h</strong></td></tr>`).join("") || `<tr><td colspan="6">No subtasks recorded yet</td></tr>`) + `</tbody>`;
+
+      mermaidBox.textContent = tt.analysis?.solution?.mermaidFlow || "No Mermaid flow diagram attached yet.";
+
+      docSelect.innerHTML = (data.docs || []).map((d, i) => `<option value="${i}">${d.section}/${d.name}</option>`).join("") || `<option value="">None</option>`;
+      docViewer.textContent = data.docs?.[0]?.content || "No Markdown artifacts generated yet.";
+      docSelect.onchange = () => { docViewer.textContent = data.docs?.[Number(docSelect.value)]?.content || ""; };
+
+      addTable.innerHTML = `<thead><tr><th>ID</th><th>Source</th><th>Prompt Requirement (Redacted)</th><th>Linked AC</th><th>Delta Hrs</th></tr></thead><tbody>` +
+        ((tt.buildScopeAdditions || []).map(a => `<tr><td class="mono">${a.id}</td><td>${a.captureSource}</td><td>${a.promptExcerpt}</td><td>${a.linkedAc || "-"}</td><td>+${a.estimatedDeltaHours || 0}h</td></tr>`).join("") || `<tr><td colspan="5">No mid-build additions captured</td></tr>`) + `</tbody>`;
+
+      const q = st.quality || {};
+      qualityTable.innerHTML = `<thead><tr><th>Check</th><th>Status / Details</th></tr></thead><tbody>
+        <tr><td>Unit & Integration Tests</td><td>Passed: ${q.tests?.passed || 0} / Failed: ${q.tests?.failed || 0} (Coverage: ${q.tests?.coveragePct ?? "N/A"}%)</td></tr>
+        <tr><td>Snyk Security (SCA/SAST)</td><td>Open C/H: ${q.snyk?.criticalOpen || 0}/${q.snyk?.highOpen || 0} (Fixed: ${q.snyk?.fixedCount || 0})</td></tr>
+        <tr><td>WCAG 2.2 AA Accessibility</td><td>${q.a11y?.applicable ? `Open Crit/Ser: ${q.a11y.criticalOpen}/${q.a11y.seriousOpen} (Fixed: ${q.a11y.fixedCount})` : "N/A"}</td></tr>
+        <tr><td>DB Migration Rollback</td><td>${q.db?.applicable ? (q.db.rollbackVerified ? "VERIFIED" : "PENDING") : "N/A"}</td></tr>
+        <tr><td>Remediation Loops</td><td>${q.remediationLoops || 0}</td></tr>
+      </tbody>`;
+
+      prTable.innerHTML = `<thead><tr><th>Pull Request</th></tr></thead><tbody>` +
+        ((st.artifacts?.pullRequests || []).map(u => `<tr><td class="mono">${u}</td></tr>`).join("") || `<tr><td>No PRs opened yet</td></tr>`) + `</tbody>`;
+
+      const costRows = Object.entries(st.costs?.byModel || {}).map(([m, v]) => `<tr><td>Model</td><td class="mono">${m}</td><td>${v.turns}</td><td>$${Number(v.costUsd || 0).toFixed(4)}</td></tr>`).join("") +
+        Object.entries(st.costs?.byPhase || {}).map(([p, v]) => `<tr><td>Phase</td><td>${p}</td><td>${v.turns}</td><td>$${Number(v.costUsd || 0).toFixed(4)}</td></tr>`).join("");
+      costTable.innerHTML = `<thead><tr><th>Bucket</th><th>Name</th><th>Turns</th><th>USD</th></tr></thead><tbody>${costRows || `<tr><td colspan="4">Total: $${Number(st.costs?.totalCostUsd || 0).toFixed(4)}</td></tr>`}</tbody>`;
+
+      auditTable.innerHTML = `<thead><tr><th>Seq</th><th>Actor</th><th>Event</th><th>Hash</th></tr></thead><tbody>` +
+        ((data.audit || []).slice(-25).reverse().map(a => `<tr><td>${a.seq}</td><td>${a.actor}</td><td>${a.type}</td><td class="mono">${String(a.hash || "").slice(0, 10)}</td></tr>`).join("") || `<tr><td colspan="4">No ledger entries yet</td></tr>`) + `</tbody>`;
+
+      const ins = st.toolInsights || {};
+      insightTable.innerHTML = `<thead><tr><th>Signal</th><th>Value</th></tr></thead><tbody>
+        <tr><td>Policy Warn Overrides</td><td>${(ins.warnOverrides || []).length}</td></tr>
+        <tr><td>Human Guidance Waits</td><td>${ins.guidanceWaits || 0}</td></tr>
+        <tr><td>Remediation Causes</td><td>${JSON.stringify(ins.remediationCauses || {})}</td></tr>
+        <tr><td>Subagent Review Yield</td><td>${JSON.stringify(ins.subagentYield || {})}</td></tr>
+      </tbody>`;
+
+      wsTable.innerHTML = `<thead><tr><th>Repo ID</th><th>Stack</th><th>Local Path</th></tr></thead><tbody>` +
+        ((data.workspace?.repos || []).map(r => `<tr><td><strong>${r.id}</strong></td><td>${r.stack}</td><td class="mono">${r.localPath}</td></tr>`).join("") || `<tr><td colspan="3">Run /ai-sdlc:setup to register multi-repo workspace</td></tr>`) + `</tbody>`;
+    }
+
+    async function decide(gate, decision) {
+      const payload = {
+        gate, decision, runId: data.selectedId,
+        overrideHours: gate === "plan" ? overrideHoursInput.value : undefined,
+        notes: gate === "plan" ? planNotesInput.value : shipNotes.value,
+        waiveSecurity: waiveSec.checked, waiveA11y: waiveA11y.checked, waiveDb: waiveDb.checked
+      };
+      const res = await fetch("/api/gate/decide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const msg = res.ok ? `Recorded ${decision} for ${gate} in SHA-256 ledger.` : "Failed to save decision.";
+      (gate === "plan" ? planActionMsg : shipActionMsg).textContent = msg;
+      await load(data.selectedId);
+    }
+
+    approvePlanBtn.onclick = () => decide("plan", "APPROVED");
+    rejectPlanBtn.onclick = () => decide("plan", "REJECTED");
+    approveShipBtn.onclick = () => decide("ship", "APPROVED");
+    runSelect.onchange = () => load(runSelect.value);
+    runDoctorBtn.onclick = async () => { await fetch("/api/doctor", { method: "POST" }); await load(data.selectedId); };
+    logAddBtn.onclick = async () => {
+      if (!addSummary.value.trim()) return;
+      await fetch("/api/addition", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ runId: data.selectedId, summary: addSummary.value, ac: addAc.value, deltaHours: addDelta.value }) });
+      addSummary.value = ""; addAc.value = ""; addDelta.value = "";
+      await load(data.selectedId);
+    };
+
+    load();
+  </script>
+</body>
+</html>

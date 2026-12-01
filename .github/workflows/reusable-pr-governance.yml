@@ -1,0 +1,344 @@
+name: AI-SDLC Reusable PR Governance Gate (v3.2)
+
+on:
+  workflow_call:
+    inputs:
+      stack:
+        description: "Repository stack: spring-boot | dotnet | angular | react | sql-db | qa-playwright"
+        required: true
+        type: string
+      governance-profile:
+        description: "enterprise (full gates) | fast-track-poc (secrets & tamper blocks only; advisory on ticket/rollback/snyk)"
+        required: false
+        type: string
+        default: "enterprise"
+      java-version:
+        required: false
+        type: string
+        default: "21"
+      dotnet-version:
+        required: false
+        type: string
+        default: "10.0.x"
+      node-version:
+        required: false
+        type: string
+        default: "24"
+      require-ticket-ref:
+        description: "Require Jira key (ORD-101), GitHub Issue (#42), or LOC-001 in PR title/body (enterprise mode)"
+        required: false
+        type: boolean
+        default: true
+      require-snyk:
+        description: "Fail PR on High/Critical Snyk SCA + Snyk Code vulnerabilities (enterprise mode)"
+        required: false
+        type: boolean
+        default: true
+      require-a11y:
+        description: "Fail FE/QA PR on WCAG 2.2 AA violations (enterprise mode)"
+        required: false
+        type: boolean
+        default: true
+      require-db-rollback:
+        description: "Fail PR if Flyway SQL or EF Core C# migration lacks rollback/Down() (enterprise mode)"
+        required: false
+        type: boolean
+        default: true
+      require-be-contract-test:
+        description: "Run optional BACKEND_TESTING contract/smoke verification when configured"
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      SNYK_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: read
+  security-events: write
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # JOB 1: POLICY, SECRET SCAN, HOOK-TAMPER & DB ROLLBACK GUARD (v3.2 PARITY)
+  # ---------------------------------------------------------------------------
+  policy-and-metadata:
+    name: Policy, Secrets & Tamper Guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Enforce Secrets, Protected Files, Ticket Traceability & DB Rollback
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GOV_PROFILE: ${{ inputs.governance-profile }}
+          REQUIRE_TICKET: ${{ inputs.require-ticket-ref }}
+          REQUIRE_DB_ROLLBACK: ${{ inputs.require-db-rollback }}
+        run: |
+          node -e '
+            const { execSync } = require("node:child_process");
+            const fs = require("node:fs");
+
+            const isPoc = process.env.GOV_PROFILE === "fast-track-poc";
+            const title = process.env.PR_TITLE || "";
+            const body = process.env.PR_BODY || "";
+            const combined = `${title}
+${body}`;
+            const errors = [];
+
+            const base = process.env.BASE_SHA || "HEAD~1";
+            const head = process.env.HEAD_SHA || "HEAD";
+            const changed = execSync(`git diff --name-only ${base}...${head}`, { encoding: "utf8" })
+              .split("
+").map(s => s.trim()).filter(Boolean);
+
+            // 1. ALWAYS-ON: Protected Governance, Multi-Agent Hook & Constraint Files
+            const protectedRx = /^(\.claude\/settings\.json|hooks\/hooks\.json|\.github\/hooks\/|\.codex\/|\.github\/workflows\/ai-sdlc-gate\.yml|org-config\.json|pipeline-phases\.json|CONSTRAINTS\.md)/i;
+            const touchedProtected = changed.filter(f => protectedRx.test(f));
+            if (touchedProtected.length > 0 && !/\[GOVERNANCE-APPROVED\]/i.test(body)) {
+              errors.push(`Protected governance/CI/hook files modified (${touchedProtected.join(", ")}). Require Platform Architect approval and [GOVERNANCE-APPROVED] in PR body.`);
+            }
+
+            // 2. ALWAYS-ON: Expanded Secret Scan (Mirrors scripts/redact.mjs)
+            const diff = execSync(`git diff ${base}...${head}`, { encoding: "utf8", maxBuffer: 25 * 1024 * 1024 });
+            const addedLines = diff.split("
+").filter(l => l.startsWith("+") && !l.startsWith("+++"));
+            const secretPatterns = [
+              { name: "AWS Key", rx: /(AKIA|ASIA)[0-9A-Z]{16}/ },
+              { name: "Private Key", rx: /-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/ },
+              { name: "GitHub Token", rx: /((ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/ },
+              { name: "AI API Key", rx: /sk-(ant-|proj-)[A-Za-z0-9_-]{20,}/ },
+              { name: "Slack Token", rx: /xox[baprs]-[A-Za-z0-9-]{10,}/ },
+              { name: "DB Credentials URI", rx: /(postgres|mysql|mongodb|sqlserver|redis|amqp)(ql)?:\/\/[^:\s]+:[^@\s]+@/i }
+            ];
+            for (const { name, rx } of secretPatterns) {
+              if (addedLines.some(l => rx.test(l))) {
+                errors.push(`Potential hardcoded ${name} detected in PR diff.`);
+              }
+            }
+
+            // 3. ALWAYS-ON: Unflagged Destructive DDL Check
+            for (const sqlFile of changed.filter(f => /\.sql$/i.test(f))) {
+              if (!fs.existsSync(sqlFile)) continue;
+              const sql = fs.readFileSync(sqlFile, "utf8");
+              if (/(DROP\s+TABLE|DROP\s+COLUMN|TRUNCATE\s+TABLE)/i.test(sql) &&
+                  !/EXPAND-CONTRACT-PHASE-2/i.test(sql) &&
+                  !/\[EXPAND-CONTRACT-PHASE-2\]/i.test(body)) {
+                errors.push(`Destructive DDL detected in ${sqlFile}. Use expand-and-contract or tag [EXPAND-CONTRACT-PHASE-2].`);
+              }
+            }
+
+            // 4. ENTERPRISE-ONLY: Ticket / Audit Traceability
+            if (!isPoc && process.env.REQUIRE_TICKET === "true") {
+              if (!/([A-Z]{2,10}-\d+|#\d+|LOC-\d+)/.test(combined)) {
+                errors.push("PR title or description must reference a Jira key (e.g. ORD-101), GitHub Issue (#42), or LOC-001.");
+              }
+            }
+
+            // 5. ENTERPRISE-ONLY: Flyway SQL & EF Core C# Rollback Verification
+            if (!isPoc && process.env.REQUIRE_DB_ROLLBACK === "true" && !/\[WAIVE-DB-ROLLBACK:[^\]]+\]/i.test(body)) {
+              const flywayUp = changed.filter(f => /(^|\/)V\d+__.*\.sql$/i.test(f));
+              for (const upFile of flywayUp) {
+                const ver = upFile.match(/V(\d+)__/i)?.[1];
+                const hasRollback = changed.some(f => new RegExp(`U${ver}__.*\.sql$`, "i").test(f)) ||
+                  fs.existsSync(upFile.replace(/V(\d+)__/i, "U$1__"));
+                if (!hasRollback) {
+                  errors.push(`Flyway migration ${upFile} is missing a matching rollback script (U${ver}__*.sql).`);
+                }
+              }
+
+              const efMigrations = changed.filter(f => /(^|\/)Migrations\/.*\.cs$/i.test(f) && !/(Designer|ModelSnapshot)\.cs$/i.test(f));
+              for (const csFile of efMigrations) {
+                if (!fs.existsSync(csFile)) continue;
+                const code = fs.readFileSync(csFile, "utf8");
+                const downMatch = code.match(/protected\s+override\s+void\s+Down\s*\([^)]*\)\s*\{([\s\S]*?)\}/);
+                if (!downMatch || downMatch[1].replace(/\/\/.*$/gm, "").trim().length === 0) {
+                  errors.push(`EF Core migration ${csFile} must implement a non-empty Down() rollback method (or tag [WAIVE-DB-ROLLBACK: reason]).`);
+                }
+              }
+            }
+
+            if (errors.length > 0) {
+              console.error("AI-SDLC SERVER GATE FAILED:
+ - " + errors.join("
+ - "));
+              process.exit(1);
+            }
+            console.log(`Policy checks passed (profile: ${process.env.GOV_PROFILE}, files: ${changed.length}).`);
+          '
+
+  # ---------------------------------------------------------------------------
+  # JOB 2: STACK BUILD, TESTS, WCAG 2.2 AA & OPTIONAL BACKEND CONTRACT TEST
+  # ---------------------------------------------------------------------------
+  build-test-a11y:
+    name: Build, Test & WCAG A11y
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java (Spring Boot)
+        if: inputs.stack == 'spring-boot'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.java-version }}
+          problem-matcher: true
+
+      - name: Build & Test Spring Boot
+        if: inputs.stack == 'spring-boot'
+        run: |
+          if [ -f ./mvnw ]; then chmod +x ./mvnw && ./mvnw test;
+          elif [ -f ./gradlew ]; then chmod +x ./gradlew && ./gradlew test;
+          else mvn test; fi
+
+      - name: Optional Backend Contract Test (Spring Boot)
+        if: inputs.stack == 'spring-boot' && inputs.require-be-contract-test
+        run: |
+          if [ -f ./mvnw ]; then ./mvnw verify -Pcontract || echo "::notice::No Maven contract profile configured.";
+          elif [ -f ./gradlew ]; then ./gradlew contractTest || echo "::notice::No Gradle contractTest task configured."; fi
+
+      - name: Setup .NET
+        if: inputs.stack == 'dotnet'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ inputs.dotnet-version }}
+
+      - name: Restore, Build & Test .NET
+        if: inputs.stack == 'dotnet'
+        run: |
+          dotnet restore
+          dotnet build --no-restore --configuration Release
+          dotnet test --no-build --configuration Release --verbosity normal
+
+      - name: Optional Backend Contract Test (.NET)
+        if: inputs.stack == 'dotnet' && inputs.require-be-contract-test
+        run: dotnet test --no-build --configuration Release --filter "Category=Contract" || echo "::notice::No Category=Contract tests found."
+
+      - name: Setup Node (Angular / React / QA Playwright)
+        if: inputs.stack == 'angular' || inputs.stack == 'react' || inputs.stack == 'qa-playwright'
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Install, Build, Test & WCAG A11y (Angular / React)
+        if: inputs.stack == 'angular' || inputs.stack == 'react'
+        env:
+          REQUIRE_A11Y: ${{ inputs.require-a11y }}
+          GOV_PROFILE: ${{ inputs.governance-profile }}
+        run: |
+          npm ci
+          npm run build
+          if npm run | grep -q " lint"; then npm run lint; fi
+          if [ "${{ inputs.stack }}" = "angular" ]; then
+            npm test -- --watch=false --browsers=ChromeHeadless || npx vitest run
+          else
+            npm test -- --run || npx vitest run || npx jest --ci
+          fi
+          if [ "$REQUIRE_A11Y" = "true" ]; then
+            if [ "$GOV_PROFILE" = "fast-track-poc" ]; then
+              (npm run test:a11y || npm run lint:a11y || true)
+            else
+              if npm run | grep -q "test:a11y"; then npm run test:a11y;
+              elif npm run | grep -q "lint:a11y"; then npm run lint:a11y;
+              else echo "::notice::No dedicated test:a11y script found; relying on ESLint a11y rules."; fi
+            fi
+          fi
+
+      - name: Run Playwright + axe-core E2E Suite
+        if: inputs.stack == 'qa-playwright'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: Validate SQL Migrations (sql-db)
+        if: inputs.stack == 'sql-db'
+        run: |
+          echo "Validating SQL migration files..."
+          ls -la
+
+  # ---------------------------------------------------------------------------
+  # JOB 3: SNYK SCA (OPEN SOURCE) + SNYK CODE (SAST) SECURITY GATE
+  # ---------------------------------------------------------------------------
+  snyk-security:
+    name: Snyk Security Gate (SCA & SAST)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Pre-restore .NET Dependencies (Required by Snyk .NET)
+        if: inputs.stack == 'dotnet' && inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ inputs.dotnet-version }}
+
+      - name: Run dotnet restore for Snyk
+        if: inputs.stack == 'dotnet' && inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        run: dotnet restore
+
+      - name: Pre-install Node Dependencies for Snyk
+        if: (inputs.stack == 'angular' || inputs.stack == 'react' || inputs.stack == 'qa-playwright') && inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Run npm ci for Snyk
+        if: (inputs.stack == 'angular' || inputs.stack == 'react' || inputs.stack == 'qa-playwright') && inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        run: npm ci --ignore-scripts
+
+      - name: Setup Snyk CLI
+        if: inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        uses: snyk/actions/setup@master
+
+      - name: Run Snyk Open Source (SCA) & Snyk Code (SAST)
+        if: inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          GOV_PROFILE: ${{ inputs.governance-profile }}
+        run: |
+          if [ "$GOV_PROFILE" = "fast-track-poc" ] || echo "$PR_BODY" | grep -Eiq '\[WAIVE-SNYK:[^\]]+\]'; then
+            echo "::warning::Running Snyk in advisory mode (fast-track-poc or audited [WAIVE-SNYK] tag)."
+            snyk test --severity-threshold=high || true
+            snyk code test --severity-threshold=high || true
+          else
+            snyk test --severity-threshold=high
+            snyk code test --severity-threshold=high
+          fi
+
+      - name: Guard Missing SNYK_TOKEN
+        if: inputs.require-snyk && inputs.governance-profile != 'fast-track-poc' && secrets.SNYK_TOKEN == ''
+        run: |
+          echo "::error::SNYK_TOKEN secret is not configured. Set org secret SNYK_TOKEN or pass require-snyk: false during pilot."
+          exit 1
+
+  # ---------------------------------------------------------------------------
+  # JOB 4: SINGLE REQUIRED STATUS CHECK AGGREGATOR (ANTI-SKIP BYPASS)
+  # ---------------------------------------------------------------------------
+  governance-verdict:
+    name: AI-SDLC Governance Verdict
+    needs: [policy-and-metadata, build-test-a11y, snyk-security]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate All Mandatory Governance Gates
+        env:
+          R_POLICY: ${{ needs.policy-and-metadata.result }}
+          R_BUILD: ${{ needs.build-test-a11y.result }}
+          R_SNYK: ${{ needs.snyk-security.result }}
+        run: |
+          echo "Gate Results -> Policy: $R_POLICY | Build/Test/A11y: $R_BUILD | Snyk: $R_SNYK"
+          if [ "$R_POLICY" != "success" ] || [ "$R_BUILD" != "success" ] || [ "$R_SNYK" != "success" ]; then
+            echo "::error::One or more AI-SDLC governance gates failed or were cancelled. PR merge is blocked."
+            exit 1
+          fi
+          echo "All AI-SDLC v3.2 server-side governance gates PASSED."

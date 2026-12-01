@@ -1,1 +1,98 @@
-# AI-SDLC Plugin
+# AI-SDLC Plugin — Software Factory v3.2
+
+Control plane and developer runtime for the **Enterprise AI-SDLC Software Factory v3.2**. One cross-agent plugin for **Claude Code**, **OpenAI Codex CLI** and **GitHub Copilot**, using only GitHub, GitHub MCP and Jira MCP.
+
+## What it is
+
+- A governed autopilot for software delivery: plan, build, test, review, ship, with a human at the two checkpoints.
+- Natural language first. Say what you want in plain words; the router infers the mode and shows a 3-line confirmation card before starting.
+- Local hooks stay non-blocking for policy items so developer flow is never stalled. The same rules are hard-enforced on GitHub by the PR gates in this repo.
+
+## The 3-verb autopilot
+
+- **`/ai-sdlc:start`** — Brainstorm, then Markdown discovery and intake (PRD, flows, contracts, subtasks with PERT estimates), then a final plan. Pauses at **Checkpoint 1** for human approval in the Dev Helper Workbench.
+- **`/ai-sdlc:deliver [TICKET-ID]`** — Claims a subtask and builds in TDD slices (backend against frozen OpenAPI, frontend with MSW mocks and WCAG 2.2 AA, database with expand-and-contract DDL and rollback). Runs tests, Snyk and WCAG checks with up to 3 autonomous fix loops, runs risk-tiered review, opens PRs. Pauses at **Checkpoint 2** for human approval.
+- **`/ai-sdlc:ship`** — Merges PRs strictly in DAG order (DB, then backend, then frontend, then QA), closes tickets with lead time and model cost, seals the SHA-256 metrics ledger, triggers the Audit Hub sync, and outputs retro tips.
+
+## What's inside
+
+- **11 skills** — 3 autopilot verbs (`start`, `deliver`, `ship`) and 8 standalone utilities (`router`, `setup`, `sprint`, `test`, `review`, `retro`, `sync`, `be-contract-load-test`).
+- **6 review personas** — code reviewer, DB migration auditor, QA test auditor, security and accessibility auditor, web performance auditor, backend test strategist.
+- **9 native hooks** — SessionStart, DirectoryAdded, UserPromptSubmit, PreToolUse, PostToolBatch, SubagentStart, SubagentStop, PreCompact, Stop, StopFailure and SessionEnd.
+- **4-layer policies** — common policies (estimation, Snyk security, cloud decisions, AI value filter, anti-rationalization) and domain policies for frontend, backend, database and QA.
+- **Deterministic zero-token scripts** — workspace registration, agent launcher, preflight doctor, blast-radius impact analysis, log digest, audit engine, cost tracker, gate guard, redaction, agile engine, sync daemon and workbench server.
+- **Dev Helper Workbench** — local interactive UI (http://127.0.0.1:8080) for reviewing Markdown docs and approving checkpoints with one click.
+- **Stacks and roles** — Spring Boot, .NET, Angular, React, SQL DB, QA Playwright; engineering, PO, BA, DB and QA role packs.
+- **Server-side PR governance** — reusable workflow (`.github/workflows/reusable-pr-governance.yml`) and the `install-pr-gate.mjs` installer for product repos. See the setup section below.
+
+## Two-repo layout
+
+| Repo | Role |
+| --- | --- |
+| **ai-sdlc-plugin** (this repo) | Control plane and dev runtime |
+| [ai-sdlc-audit-hub](https://github.com/new-meta-monkey/ai-sdlc-audit-hub) | Telemetry and config hub: 30-minute consolidation, SHA-256 chain verification, 7-tab executive dashboard, Config Studio |
+
+Product repos stay clean. Governance cannot be bypassed. Team telemetry never suffers Git merge conflicts.
+
+## Setup
+
+### Plugin repo (one time, about 10 minutes)
+
+1. Clone this repo.
+2. Validate it:
+   ```bash
+   node scripts/eval-plugin.mjs
+   claude plugin validate .
+   ```
+3. Tag the release:
+   ```bash
+   git tag v3.2.0 && git push origin v3.2.0
+   ```
+
+### Developer machine (about 5 minutes per project)
+
+1. Needs Node.js 20 or newer, Git, and GitHub MCP (plus Jira MCP if you use Jira).
+2. Register separate local repos into a virtual multi-repo workspace:
+   ```bash
+   node scripts/det-workspace.mjs init --name orders-platform ~/repos/orders-db ~/repos/orders-api ~/repos/orders-web
+   node scripts/det-doctor.mjs --force
+   node scripts/sync-daemon.mjs --mode pull --workspace .
+   ```
+3. Launch the cross-repo agent and the workbench:
+   ```bash
+   node scripts/launch-agent.mjs
+   node scripts/serve-workbench.mjs --port 8080 --workspace .
+   ```
+
+### PR gates on product repos (about 3 minutes per repo)
+
+1. Add the org-level Actions secret `SNYK_TOKEN` under Org Settings, Secrets and variables, Actions.
+2. Run the installer from this repo for each product repo:
+   ```bash
+   node scripts/install-pr-gate.mjs --stack spring-boot --org new-meta-monkey --target ../orders-api --be-contract-test
+   ```
+3. Import the org ruleset template (`github-ruleset-template/org-main-protection-ruleset.json` in the PR gates bundle) under Org Settings, Repository, Rulesets. Every repo enforces one required check: **enforce / AI-SDLC Governance Verdict**.
+
+## Governance rules
+
+- **Hard blocks (local and GitHub):** hardcoded secrets, `git push --force main`, autonomous edits to settings, hooks, org config or CI files, unflagged destructive DDL (`DROP TABLE`, `TRUNCATE`).
+- **Soft warnings (non-blocking locally, hard-enforced on GitHub PR):** pre-gate edits, large file reads (over 400 lines), open Snyk High/Critical or WCAG Serious/Critical findings during local dev.
+
+## Autonomy graduation
+
+Per project, in the Audit Hub Config Studio: **L1-guided** (weeks 1 to 4, about 55/45 AI/human), **L2-autopilot** (months 2 to 3, about 70/30), **L3-risk-tiered** (month 4 onward, about 80/20). Low-risk tickets fast-track Checkpoint 1; high-risk tickets keep full dual-gate review.
+
+## Extending without touching core scripts
+
+- **New skill:** drop `skills/<name>/SKILL.md` with frontmatter, standalone fallback and an anti-rationalization table.
+- **New persona:** drop `core/personas/<id>.json` and run `node scripts/build-adapters.mjs` to recompile Claude, Codex and Copilot agents.
+- **New stack or role:** drop `stacks/<id>/{stack.json, standards.md}` or `roles/<id>/{role.json, guide.md}` and validate with `node scripts/eval-plugin.mjs`.
+
+## Docs
+
+- [Master Setup and Orchestration Guide](docs/AI-SDLC_v3.2_Master_Setup___Orchestration_Guide.md)
+- [Layer-by-Layer Setup and Usage Guide](docs/AI-SDLC-v3.2-Setup-and-Usage-Guide.md)
+
+## Version
+
+**v3.2.0**
