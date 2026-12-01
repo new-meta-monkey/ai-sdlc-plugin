@@ -78,6 +78,8 @@ Product repos stay clean. Governance cannot be bypassed. Team telemetry never su
    ```
 3. Import the org ruleset template (`github-ruleset-template/org-main-protection-ruleset.json` in this repo) under Org Settings, Repository, Rulesets. Every repo enforces one required check: **enforce / AI-SDLC Governance Verdict**. The installer also copies a `CODEOWNERS` file into each product repo; the 6 ready-made caller workflows live in `product-repo-callers/` (one per stack).
 
+Multiple teams, separate audit logs: see [Multi-Team Setup](docs/multi-team-setup.md) — one plugin, one Audit Hub repo per team, linked by a single config field.
+
 ## Governance rules
 
 - **Hard blocks (local and GitHub):** hardcoded secrets, `git push --force main`, autonomous edits to settings, hooks, org config or CI files, unflagged destructive DDL (`DROP TABLE`, `TRUNCATE`).
