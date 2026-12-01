@@ -64,6 +64,17 @@ Product repos stay clean. Governance cannot be bypassed. Team telemetry never su
    node scripts/serve-workbench.mjs --port 8080 --workspace .
    ```
 
+### Solo mode — dashboard with no hub repo
+
+One developer, no team hub, no separate repo: the same 7-tab dashboard runs locally off your own `.ai-sdlc/runs` audit data.
+
+```bash
+node scripts/serve-workbench.mjs --port 8080 --workspace .
+# Open http://127.0.0.1:8080/dashboard/
+```
+
+It shows Executive Overview, Cost & ROI, Delivery Start to End, Tool Improvement Analytics, Agile Sprints & WIP, Standalone Skills, and Config Studio — the same experience as the team dashboard, with a **Solo Mode · Local Data** badge instead of team data. The summary is generated from local runs on server start and on every Re-Aggregate click, and stored under `.ai-sdlc/dashboard/` in your workspace (never in the plugin dir). Config Studio edits save back to your local `.ai-sdlc/project-config.json`. Solo mode is automatic whenever no Audit Hub repo is configured (`auditHub.repo` missing in `project-config.json`); set one later and the same dashboard shows team data instead. See `docs/multi-team-setup.md` for the team setup.
+
 ### PR gates on product repos (about 3 minutes per repo)
 
 1. Add the org-level Actions secret `SNYK_TOKEN` under Org Settings, Secrets and variables, Actions.

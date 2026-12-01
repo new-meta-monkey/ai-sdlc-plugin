@@ -9,7 +9,7 @@ description: Workspace & Preflight Onboarding: creates virtual multi-repo `.ai-s
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/det-workspace.mjs" init --name "<project>" <repo-path-1> <repo-path-2> ...`
    (Generates `.ai-sdlc/workspace.json` + `<project>.code-workspace`.)
 3. Configure `.ai-sdlc/project-config.json` (One-Go vs Agile sprints, ticket provider `jira|github-issues|local`, Audit Hub repo, `autonomyLevel` L1/L2/L3) and workspace `CLAUDE.md`, `CONSTRAINTS.md`, `GLOSSARY.md`.
-4. Inform the dev they can open the **Dev Helper Workbench** via `node "${CLAUDE_PLUGIN_ROOT}/scripts/serve-workbench.mjs" --port 8080` and capture staging SSO via `node "${CLAUDE_PLUGIN_ROOT}/scripts/auth-capture.mjs"`.
+4. Inform the dev they can open the **Dev Helper Workbench** via `node "${CLAUDE_PLUGIN_ROOT}/scripts/serve-workbench.mjs" --port 8080` and capture staging SSO via `node "${CLAUDE_PLUGIN_ROOT}/scripts/auth-capture.mjs"`. The same server also serves the **Solo Dashboard** at `http://127.0.0.1:8080/dashboard/` — the full 7-tab dashboard fed from local `.ai-sdlc/runs` audit data, no Audit Hub repo needed (solo mode is automatic when no hub is configured).
 
 ## Anti-Rationalization Rules
 | Excuse | Rebuttal |
