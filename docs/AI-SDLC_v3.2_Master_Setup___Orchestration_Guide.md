@@ -13,7 +13,7 @@ The platform is cleanly separated into **three core ZIP bundles** (plus one opti
 | **1. `ai-sdlc-factory-v3.2.zip`** *(92 files)* | `<org>/ai-sdlc-plugin` | **Control Plane & Dev Runtime:** Cross-agent plugin (Claude/Codex/Copilot), 10 skills, 5 review personas, 9 native hooks, zero-token deterministic scripts, 4-layer policies, and the local **Dev Helper Workbench UI**. |
 | **2. `ai-sdlc-audit-hub-v3.2.zip`** *(21 files)* | `<org>/ai-sdlc-audit-hub` | **Telemetry & Config Hub:** Scheduled 30-min team consolidator, SHA-256 chain verifier, quarterly sharding, org/project Config Studio, clickable **Ticket Trace Drawer**, and **Tool Improvement Analytics**. |
 | **3. `ai-sdlc-github-pr-gates-v3.2.zip`** *(13 files)* | `<org>/ai-sdlc-plugin` + **All Product Repos** | **Server-Side Merge Perimeter:** Node 24 (`@v7`/`@v6`) reusable PR governance workflow, 15-line stack callers, `install-pr-gate.mjs` installer, `CODEOWNERS`, Org Rulesets, and Audit Hub `@v7` workflow patch. |
-| *(Optional)* `ai-sdlc-be-test-and-constraints.zip` *(8 files)* | Plugin Repo + Product Repos | **Extension Pack:** Ready-to-drop `CONSTRAINTS.md` templates (Spring Boot, .NET, Angular, React) + `/ai-sdlc:be-contract-load-test` skill & `be-test-strategist` persona. |
+| *(Optional)* `ai-sdlc-be-test-and-constraints.zip` *(8 files)* | Plugin Repo + Product Repos | **Extension Pack:** Ready-to-drop `CONSTRAINTS.md` templates (Spring Boot, .NET, Angular, React). |
 
 ```text
 ┌──────────────────────────────────────┐     ┌─────────────────────────────────────────┐
@@ -75,7 +75,7 @@ The platform is cleanly separated into **three core ZIP bundles** (plus one opti
 ### Bundle 3: `ai-sdlc-github-pr-gates-v3.2.zip` (Server-Side PR Merge Protection)
 * **Central Reusable Gate (`central-plugin-repo/.github/workflows/reusable-pr-governance.yml`):**
   * Upgraded to **Node 24 action runtimes** (`checkout@v7`, `setup-node@v7` Node 24, `setup-java@v6`, `setup-dotnet@v6` .NET 10 LTS, `snyk/actions/setup@master`).
-  * Enforces: Ticket ref, Secret & Governance Tamper scan (mirroring `redact.mjs`), Stack Build/Lint/Tests/WCAG a11y, Snyk SCA + SAST, Flyway `U__` + EF Core `Down()` rollback check, optional `require-be-contract-test`, and a single anti-skip-bypass **`governance-verdict`** job (`if: always()`).
+  * Enforces: Ticket ref, Secret & Governance Tamper scan (mirroring `redact.mjs`), Stack Build/Lint/Tests/WCAG a11y, Snyk SCA + SAST, Flyway `U__` + EF Core `Down()` rollback check, and a single anti-skip-bypass **`governance-verdict`** job (`if: always()`).
   * Supports `governance-profile: enterprise | fast-track-poc`.
 * **Product Repo Callers & Installer:**
   * `product-repo-callers/<stack>/.github/workflows/ai-sdlc-gate.yml` (6 stacks pinned to `@v3.2.0` with `pull_request` + `merge_group` triggers and zero `paths:` filters).
@@ -90,8 +90,7 @@ The platform is cleanly separated into **three core ZIP bundles** (plus one opti
 ### Phase A: Set Up `<org>/ai-sdlc-plugin` (10 Minutes, One-Time)
 1. Create private GitHub repo `<org>/ai-sdlc-plugin` and unzip **`ai-sdlc-factory-v3.2.zip`** into it.
 2. Copy `central-plugin-repo/.github/workflows/reusable-pr-governance.yml` from **`ai-sdlc-github-pr-gates-v3.2.zip`** into `<org>/ai-sdlc-plugin/.github/workflows/`.
-3. *(Optional)* Copy the Backend Testing skill and persona from `ai-sdlc-be-test-and-constraints.zip` into `skills/` and `core/personas/`, then run `node scripts/build-adapters.mjs`.
-4. Validate and tag release `v3.2.0`:
+3. Validate and tag release `v3.2.0`:
    ```bash
    node scripts/eval-plugin.mjs
    claude plugin validate .
@@ -124,8 +123,8 @@ The platform is cleanly separated into **three core ZIP bundles** (plus one opti
 1. Add org-level Actions secret `SNYK_TOKEN` under **Org Settings → Secrets and variables → Actions**. Optional: without it the Snyk gate is waived as NOT TESTED (warning, non-blocking); with it, only Critical findings block the PR and High and below warn.
 2. Run the 1-command installer from `ai-sdlc-github-pr-gates-v3.2/` for each product repository:
    ```bash
-   node scripts/install-pr-gate.mjs --stack spring-boot --org <org> --target ../orders-api --be-contract-test
-   node scripts/install-pr-gate.mjs --stack dotnet      --org <org> --target ../billing-api --be-contract-test
+   node scripts/install-pr-gate.mjs --stack spring-boot --org <org> --target ../orders-api
+   node scripts/install-pr-gate.mjs --stack dotnet      --org <org> --target ../billing-api
    node scripts/install-pr-gate.mjs --stack angular     --org <org> --target ../orders-web
    node scripts/install-pr-gate.mjs --stack react       --org <org> --target ../demo-ui --profile fast-track-poc
    node scripts/install-pr-gate.mjs --stack sql-db      --org <org> --target ../orders-db

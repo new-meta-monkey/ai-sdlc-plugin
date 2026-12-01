@@ -44,11 +44,6 @@ on:
         required: false
         type: boolean
         default: true
-      require-be-contract-test:
-        description: "Run optional BACKEND_TESTING contract/smoke verification when configured"
-        required: false
-        type: boolean
-        default: false
     secrets:
       SNYK_TOKEN:
         required: false
@@ -195,12 +190,6 @@ jobs:
           elif [ -f ./gradlew ]; then chmod +x ./gradlew && ./gradlew test;
           else mvn test; fi
 
-      - name: Optional Backend Contract Test (Spring Boot)
-        if: inputs.stack == 'spring-boot' && inputs.require-be-contract-test
-        run: |
-          if [ -f ./mvnw ]; then ./mvnw verify -Pcontract || echo "::notice::No Maven contract profile configured.";
-          elif [ -f ./gradlew ]; then ./gradlew contractTest || echo "::notice::No Gradle contractTest task configured."; fi
-
       - name: Setup .NET
         if: inputs.stack == 'dotnet'
         uses: actions/setup-dotnet@v6
@@ -213,10 +202,6 @@ jobs:
           dotnet restore
           dotnet build --no-restore --configuration Release
           dotnet test --no-build --configuration Release --verbosity normal
-
-      - name: Optional Backend Contract Test (.NET)
-        if: inputs.stack == 'dotnet' && inputs.require-be-contract-test
-        run: dotnet test --no-build --configuration Release --filter "Category=Contract" || echo "::notice::No Category=Contract tests found."
 
       - name: Setup Node (Angular / React / QA Playwright)
         if: inputs.stack == 'angular' || inputs.stack == 'react' || inputs.stack == 'qa-playwright'

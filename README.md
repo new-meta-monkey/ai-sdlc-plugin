@@ -16,8 +16,8 @@ Control plane and developer runtime for the **Enterprise AI-SDLC Software Factor
 
 ## What's inside
 
-- **11 skills** — 3 autopilot verbs (`start`, `deliver`, `ship`) and 8 standalone utilities (`router`, `setup`, `sprint`, `test`, `review`, `retro`, `sync`, `be-contract-load-test`).
-- **6 review personas** — code reviewer, DB migration auditor, QA test auditor, security and accessibility auditor, web performance auditor, backend test strategist.
+- **10 skills** — 3 autopilot verbs (`start`, `deliver`, `ship`) and 7 standalone utilities (`router`, `setup`, `sprint`, `test`, `review`, `retro`, `sync`).
+- **5 review personas** — code reviewer, DB migration auditor, QA test auditor, security and accessibility auditor, web performance auditor.
 - **9 native hooks** — SessionStart, DirectoryAdded, UserPromptSubmit, PreToolUse, PostToolBatch, SubagentStart, SubagentStop, PreCompact, Stop, StopFailure and SessionEnd.
 - **4-layer policies** — common policies (estimation, Snyk security, cloud decisions, AI value filter, anti-rationalization) and domain policies for frontend, backend, database and QA.
 - **Deterministic zero-token scripts** — workspace registration, agent launcher, preflight doctor, blast-radius impact analysis, log digest, audit engine, cost tracker, gate guard, redaction, agile engine, sync daemon and workbench server.
@@ -47,7 +47,7 @@ Product repos stay clean. Governance cannot be bypassed. Team telemetry never su
    ```
 3. Tag the release:
    ```bash
-   git tag v3.3.0 && git push origin v3.3.0
+   git tag v3.3.1 && git push origin v3.3.1
    ```
 
 ### Developer machine (about 5 minutes per project)
@@ -81,12 +81,12 @@ It shows Executive Overview, Cost & ROI, Delivery Start to End, Tool Improvement
 1. Add the org-level Actions secret `SNYK_TOKEN` under Org Settings, Secrets and variables, Actions. This secret is optional: without it, the Snyk job is waived as **NOT TESTED** (a warning in the PR checks, non-blocking). With it, Snyk runs and **only Critical findings block the PR**; High, Medium and Low warn without blocking.
 2. Run the installer from this repo for each product repo:
    ```bash
-   node scripts/install-pr-gate.mjs --stack spring-boot --org new-meta-monkey --target ../orders-api --be-contract-test
+   node scripts/install-pr-gate.mjs --stack spring-boot --org new-meta-monkey --target ../orders-api
    ```
    No clone needed either: the installer fetches its own templates from GitHub when run standalone (via `gh api` if you are logged in, else HTTPS with `GH_TOKEN`). Download just the one file and run it:
    ```bash
    gh api repos/new-meta-monkey/ai-sdlc-plugin/contents/scripts/install-pr-gate.mjs?ref=main --jq .content | base64 -d > install-pr-gate.mjs
-   node install-pr-gate.mjs --stack spring-boot --org new-meta-monkey --target ../orders-api --be-contract-test
+   node install-pr-gate.mjs --stack spring-boot --org new-meta-monkey --target ../orders-api
    ```
 3. Import the org ruleset template (`github-ruleset-template/org-main-protection-ruleset.json` in this repo) under Org Settings, Repository, Rulesets. Every repo enforces one required check: **enforce / AI-SDLC Governance Verdict**. The installer also copies a `CODEOWNERS` file into each product repo; the 6 ready-made caller workflows live in `product-repo-callers/` (one per stack).
 
@@ -115,6 +115,8 @@ Per project, in the Audit Hub Config Studio: **L1-guided** (weeks 1 to 4, about 
 
 ## Version
 
-**v3.3.0** — Curated upstream-skills composition (registry in `config/upstream-skills.json`, syncer `scripts/sync-upstream-skills.mjs`, stack `upstreamSkills[]` wiring, playbook references in start/deliver/router/setup); YAML-safe persona adapter generation (descriptions JSON-quoted by `build-adapters.mjs`); stricter self-eval (frontmatter slug/name-match/structural-char checks plus escape-corruption scans); skill descriptions rewritten in plain prose. Caller templates and the installer now pin `@v3.3.0`.
+**v3.3.1** — Removed the `be-test-strategist` persona and `be-contract-load-test` skill, with their PR-gate arm (the `require-be-contract-test` workflow input, the two optional backend contract test steps, the installer `--be-contract-test` flag, and the spring-boot/dotnet caller lines). The generic optional `BACKEND_TESTING` phase slot stays for teams that add their own backend testing skill. Caller templates and the installer now pin `@v3.3.1`.
+
+**v3.3.0** — Curated upstream-skills composition (registry in `config/upstream-skills.json`, syncer `scripts/sync-upstream-skills.mjs`, stack `upstreamSkills[]` wiring, playbook references in start/deliver/router/setup); YAML-safe persona adapter generation (descriptions JSON-quoted by `build-adapters.mjs`); stricter self-eval (frontmatter slug/name-match/structural-char checks plus escape-corruption scans); skill descriptions rewritten in plain prose.
 
 **v3.2.1** — YAML validity fixes (skill frontmatter quoted, workflow escape corruption repaired so the secret scan and PR gate parse and run correctly), Snyk gate now blocks only on Critical findings (missing token or failed scan = NOT TESTED waiver, non-blocking), hardened self-eval (real frontmatter validation + corruption scans), MIT LICENSE.
