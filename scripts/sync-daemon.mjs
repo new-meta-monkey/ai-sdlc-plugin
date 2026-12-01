@@ -61,7 +61,13 @@ function main() {
     fs.mkdirSync(path.dirname(mirror), { recursive: true });
     run(`git clone --depth 1 "${remoteUrl}" "${mirror}"`, os.homedir());
   }
-  run("git fetch origin main", mirror);
+  // A --depth 1 clone tracks main only, so --force-with-lease on the sync
+  // branch has no remote-tracking ref to compare against and git refuses
+  // every repeat sync with "stale info". Widen the fetch spec on every run
+  // (idempotent, also heals mirrors cloned before this fix) and fetch all
+  // branches, still shallow so the mirror stays lean.
+  run(`git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"`, mirror);
+  run("git fetch --depth 1 origin", mirror);
 
   if (mode === "pull" || mode === "both") {
     run("git checkout -B main origin/main", mirror);
