@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Workspace & Preflight Onboarding: creates virtual multi-repo `.ai-sdlc/workspace.json` + IDE `.code-workspace`, runs `det-doctor.mjs`, configures One-Go vs Agile, and launches Dev Helper Workbench.
+description: "Workspace & Preflight Onboarding: creates virtual multi-repo `.ai-sdlc/workspace.json` + IDE `.code-workspace`, runs `det-doctor.mjs`, configures One-Go vs Agile, and launches Dev Helper Workbench."
 ---
 
 # Workspace Onboarding & Preflight (`/ai-sdlc:setup`)

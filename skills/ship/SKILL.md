@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Autopilot Verb 3: Merge approved PRs in DAG order (DB -> BE -> FE -> QA) with partial-failure recovery, close tickets, seal SHA-256 report, trigger detached Hub sync, and surface /retro insights.
+description: "Autopilot Verb 3: Merge approved PRs in DAG order (DB → BE → FE → QA) with partial-failure recovery, close tickets, seal SHA-256 report, trigger detached Hub sync, and surface /retro insights."
 ---
 
 # Autopilot Verb 3: Ship (`/ai-sdlc:ship`)

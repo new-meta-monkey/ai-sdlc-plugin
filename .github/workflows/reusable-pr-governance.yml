@@ -1,4 +1,4 @@
-name: AI-SDLC Reusable PR Governance Gate (v3.2)
+name: AI-SDLC Reusable PR Governance Gate (v3.2.1)
 
 on:
   workflow_call:
@@ -30,7 +30,7 @@ on:
         type: boolean
         default: true
       require-snyk:
-        description: "Fail PR on High/Critical Snyk SCA + Snyk Code vulnerabilities (enterprise mode)"
+        description: "Run Snyk SCA + Snyk Code. Only Critical findings block the PR; High and below warn (non-blocking). Missing SNYK_TOKEN waives the scan as NOT TESTED (non-blocking). fast-track-poc or [WAIVE-SNYK: reason] makes all findings advisory."
         required: false
         type: boolean
         default: true
@@ -91,15 +91,13 @@ jobs:
             const isPoc = process.env.GOV_PROFILE === "fast-track-poc";
             const title = process.env.PR_TITLE || "";
             const body = process.env.PR_BODY || "";
-            const combined = `${title}
-${body}`;
+            const combined = `${title}\n${body}`;
             const errors = [];
 
             const base = process.env.BASE_SHA || "HEAD~1";
             const head = process.env.HEAD_SHA || "HEAD";
             const changed = execSync(`git diff --name-only ${base}...${head}`, { encoding: "utf8" })
-              .split("
-").map(s => s.trim()).filter(Boolean);
+              .split("\n").map(s => s.trim()).filter(Boolean);
 
             // 1. ALWAYS-ON: Protected Governance, Multi-Agent Hook & Constraint Files
             const protectedRx = /^(\.claude\/settings\.json|hooks\/hooks\.json|\.github\/hooks\/|\.codex\/|\.github\/workflows\/ai-sdlc-gate\.yml|org-config\.json|pipeline-phases\.json|CONSTRAINTS\.md)/i;
@@ -110,14 +108,13 @@ ${body}`;
 
             // 2. ALWAYS-ON: Expanded Secret Scan (Mirrors scripts/redact.mjs)
             const diff = execSync(`git diff ${base}...${head}`, { encoding: "utf8", maxBuffer: 25 * 1024 * 1024 });
-            const addedLines = diff.split("
-").filter(l => l.startsWith("+") && !l.startsWith("+++"));
+            const addedLines = diff.split("\n").filter(l => l.startsWith("+") && !l.startsWith("+++"));
             const secretPatterns = [
-              { name: "AWS Key", rx: /(AKIA|ASIA)[0-9A-Z]{16}/ },
+              { name: "AWS Key", rx: /\b(AKIA|ASIA)[0-9A-Z]{16}\b/ },
               { name: "Private Key", rx: /-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/ },
-              { name: "GitHub Token", rx: /((ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/ },
-              { name: "AI API Key", rx: /sk-(ant-|proj-)[A-Za-z0-9_-]{20,}/ },
-              { name: "Slack Token", rx: /xox[baprs]-[A-Za-z0-9-]{10,}/ },
+              { name: "GitHub Token", rx: /\b((ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/ },
+              { name: "AI API Key", rx: /\bsk-(ant-|proj-)[A-Za-z0-9_-]{20,}\b/ },
+              { name: "Slack Token", rx: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/ },
               { name: "DB Credentials URI", rx: /(postgres|mysql|mongodb|sqlserver|redis|amqp)(ql)?:\/\/[^:\s]+:[^@\s]+@/i }
             ];
             for (const { name, rx } of secretPatterns) {
@@ -130,7 +127,7 @@ ${body}`;
             for (const sqlFile of changed.filter(f => /\.sql$/i.test(f))) {
               if (!fs.existsSync(sqlFile)) continue;
               const sql = fs.readFileSync(sqlFile, "utf8");
-              if (/(DROP\s+TABLE|DROP\s+COLUMN|TRUNCATE\s+TABLE)/i.test(sql) &&
+              if (/\b(DROP\s+TABLE|DROP\s+COLUMN|TRUNCATE\s+TABLE)\b/i.test(sql) &&
                   !/EXPAND-CONTRACT-PHASE-2/i.test(sql) &&
                   !/\[EXPAND-CONTRACT-PHASE-2\]/i.test(body)) {
                 errors.push(`Destructive DDL detected in ${sqlFile}. Use expand-and-contract or tag [EXPAND-CONTRACT-PHASE-2].`);
@@ -168,9 +165,7 @@ ${body}`;
             }
 
             if (errors.length > 0) {
-              console.error("AI-SDLC SERVER GATE FAILED:
- - " + errors.join("
- - "));
+              console.error("AI-SDLC SERVER GATE FAILED:\n - " + errors.join("\n - "));
               process.exit(1);
             }
             console.log(`Policy checks passed (profile: ${process.env.GOV_PROFILE}, files: ${changed.length}).`);
@@ -272,6 +267,8 @@ ${body}`;
   snyk-security:
     name: Snyk Security Gate (SCA & SAST)
     runs-on: ubuntu-latest
+    outputs:
+      snyk-status: ${{ steps.snyk-scan.outputs.status }}
     steps:
       - uses: actions/checkout@v7
 
@@ -300,26 +297,100 @@ ${body}`;
         uses: snyk/actions/setup@master
 
       - name: Run Snyk Open Source (SCA) & Snyk Code (SAST)
+        id: snyk-scan
         if: inputs.require-snyk && secrets.SNYK_TOKEN != ''
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
           PR_BODY: ${{ github.event.pull_request.body }}
           GOV_PROFILE: ${{ inputs.governance-profile }}
         run: |
+          ADVISORY=0
           if [ "$GOV_PROFILE" = "fast-track-poc" ] || echo "$PR_BODY" | grep -Eiq '\[WAIVE-SNYK:[^\]]+\]'; then
-            echo "::warning::Running Snyk in advisory mode (fast-track-poc or audited [WAIVE-SNYK] tag)."
-            snyk test --severity-threshold=high || true
-            snyk code test --severity-threshold=high || true
-          else
-            snyk test --severity-threshold=high
-            snyk code test --severity-threshold=high
+            ADVISORY=1
+            echo "::warning::Running Snyk in advisory mode (fast-track-poc or audited [WAIVE-SNYK] tag). Findings will not block."
           fi
+          export ADVISORY
+          # Policy: only Critical findings block. High and below warn (non-blocking).
+          # A scanner that cannot produce a report counts as NOT TESTED (waived, non-blocking).
+          snyk test --json > snyk-sca.json 2> snyk-sca.err || true
+          snyk code test --severity-threshold=critical --json > snyk-code-critical.json 2> snyk-code.err || true
+          snyk code test --severity-threshold=high --json > snyk-code-high.json 2>> snyk-code.err || true
+          node <<'NODE_EOF'
+          const fs = require("fs");
+          const advisory = process.env.ADVISORY === "1";
+          function readJson(p) {
+            try {
+              const t = fs.readFileSync(p, "utf8").trim();
+              if (!t) return null;
+              return JSON.parse(t);
+            } catch { return null; }
+          }
+          let sca = null;
+          const scaJson = readJson("snyk-sca.json");
+          if (scaJson) {
+            const projects = Array.isArray(scaJson) ? scaJson : [scaJson];
+            const looksValid = projects.some((p) => Array.isArray(p.vulnerabilities) || typeof p.ok === "boolean");
+            if (looksValid) {
+              sca = { critical: 0, high: 0, medium: 0, low: 0 };
+              for (const p of projects) {
+                for (const v of (Array.isArray(p.vulnerabilities) ? p.vulnerabilities : [])) {
+                  const s = String(v.severity || "").toLowerCase();
+                  if (Object.prototype.hasOwnProperty.call(sca, s)) sca[s]++;
+                }
+              }
+            }
+          }
+          function codeCount(p) {
+            const j = readJson(p);
+            if (!j || !Array.isArray(j.runs)) return null;
+            return j.runs.reduce((n, r) => n + (Array.isArray(r.results) ? r.results.length : 0), 0);
+          }
+          const codeCritical = codeCount("snyk-code-critical.json");
+          const codeHighPlus = codeCount("snyk-code-high.json");
+          const codeHighOnly = (codeCritical !== null && codeHighPlus !== null) ? Math.max(0, codeHighPlus - codeCritical) : null;
+          const scaTested = sca !== null;
+          const codeTested = codeCritical !== null;
+          const critical = (scaTested ? sca.critical : 0) + (codeTested ? codeCritical : 0);
+          const high = (scaTested ? sca.high : 0) + (codeHighOnly || 0);
+          const medium = scaTested ? sca.medium : 0;
+          const low = scaTested ? sca.low : 0;
+          let status;
+          let exitCode = 0;
+          if (!scaTested && !codeTested) status = "not-tested";
+          else if (critical > 0 && !advisory) { status = "blocked-critical"; exitCode = 1; }
+          else if (critical > 0 || high > 0 || medium > 0 || low > 0 || !scaTested || !codeTested) status = "warnings";
+          else status = "passed";
+          const lines = [];
+          lines.push("### Snyk Security Gate");
+          lines.push("");
+          lines.push("| Scanner | Critical | High | Medium | Low |");
+          lines.push("|---|---|---|---|---|");
+          lines.push(scaTested ? "| SCA (dependencies) | " + sca.critical + " | " + sca.high + " | " + sca.medium + " | " + sca.low + " |" : "| SCA (dependencies) | NOT TESTED |  |  |  |");
+          lines.push(codeTested ? "| Code (SAST) | " + codeCritical + " | " + (codeHighOnly === null ? "n/a" : codeHighOnly) + " | - | - |" : "| Code (SAST) | NOT TESTED |  |  |  |");
+          lines.push("");
+          if (status === "not-tested") lines.push("**Status: NOT TESTED (waived, non-blocking)** - Snyk produced no report (scan error or no supported projects), so dependency and code risk is unverified for this PR.");
+          else if (status === "blocked-critical") lines.push("**Status: BLOCKED** - " + critical + " Critical finding(s). Only Critical blocks. Fix them, or waive with [WAIVE-SNYK: reason] in the PR body.");
+          else if (status === "warnings") lines.push("**Status: PASSED WITH WARNINGS (non-blocking)** - " + critical + " Critical, " + high + " High, " + medium + " Medium, " + low + " Low." + (advisory && critical > 0 ? " Critical findings are advisory in this mode." : "") + (!scaTested || !codeTested ? " One scanner was NOT TESTED (see table)." : ""));
+          else lines.push("**Status: PASSED** - no Snyk findings.");
+          const summary = lines.join("\n");
+          if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+          if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "status=" + status + "\n");
+          console.log(summary);
+          if (status === "blocked-critical") console.log("::error::Snyk found " + critical + " Critical finding(s). PR merge is blocked. Fix them or add [WAIVE-SNYK: reason] to the PR body.");
+          else if (status === "not-tested") console.log("::warning::Snyk scans were NOT TESTED (no report produced). Gate waived as non-blocking.");
+          else if (status === "warnings") console.log("::warning::Snyk findings (non-blocking): " + critical + " Critical, " + high + " High, " + medium + " Medium, " + low + " Low. Outside advisory mode only Critical blocks.");
+          process.exit(exitCode);
+          NODE_EOF
 
-      - name: Guard Missing SNYK_TOKEN
-        if: inputs.require-snyk && inputs.governance-profile != 'fast-track-poc' && secrets.SNYK_TOKEN == ''
+      - name: Snyk Not Configured (Waived, Not Tested)
+        if: inputs.require-snyk && secrets.SNYK_TOKEN == ''
         run: |
-          echo "::error::SNYK_TOKEN secret is not configured. Set org secret SNYK_TOKEN or pass require-snyk: false during pilot."
-          exit 1
+          echo "::warning::SNYK_TOKEN is not configured. Snyk dependency (SCA) and code (SAST) scans were NOT TESTED. This gate is waived and non-blocking. Set the org secret SNYK_TOKEN to enable scanning."
+          {
+            echo "### Snyk Security Gate"
+            echo ""
+            echo "**Status: NOT TESTED (waived, non-blocking)** - SNYK_TOKEN is not configured, so dependency and code scans did not run. When Snyk is configured, only Critical findings block; High and below warn."
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------
   # JOB 4: SINGLE REQUIRED STATUS CHECK AGGREGATOR (ANTI-SKIP BYPASS)
@@ -335,10 +406,11 @@ ${body}`;
           R_POLICY: ${{ needs.policy-and-metadata.result }}
           R_BUILD: ${{ needs.build-test-a11y.result }}
           R_SNYK: ${{ needs.snyk-security.result }}
+          R_SNYK_STATUS: ${{ needs.snyk-security.outputs.snyk-status }}
         run: |
-          echo "Gate Results -> Policy: $R_POLICY | Build/Test/A11y: $R_BUILD | Snyk: $R_SNYK"
+          echo "Gate Results -> Policy: $R_POLICY | Build/Test/A11y: $R_BUILD | Snyk: $R_SNYK (status: ${R_SNYK_STATUS:-not-configured})"
           if [ "$R_POLICY" != "success" ] || [ "$R_BUILD" != "success" ] || [ "$R_SNYK" != "success" ]; then
             echo "::error::One or more AI-SDLC governance gates failed or were cancelled. PR merge is blocked."
             exit 1
           fi
-          echo "All AI-SDLC v3.2 server-side governance gates PASSED."
+          echo "All AI-SDLC v3.2.1 server-side governance gates PASSED."

@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: Autopilot Verb 2: Non-blocking continuous execution (Claim -> TDD Build -> Test + Hybrid Snyk + WCAG Auto-Fix -> Late Integration -> Risk-Tiered Review -> Open PRs) -> Checkpoint 2.
+description: "Autopilot Verb 2: Non-blocking continuous execution (Claim → TDD Build → Test + Hybrid Snyk + WCAG Auto-Fix → Late Integration → Risk-Tiered Review → Open PRs) → Checkpoint 2."
 ---
 
 # Autopilot Verb 2: Deliver (`/ai-sdlc:deliver`)

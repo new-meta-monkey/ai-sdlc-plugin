@@ -111,7 +111,7 @@ node scripts/serve-dashboard.mjs --port 8080
 
 Local agent hooks (`gate-guard.mjs`) stay intentionally non-blocking for policy items to protect developer flow. This layer mirrors those rules as a hard merge perimeter on GitHub `main`/`master`.
 
-1. **Configure Org Secret:** Under GitHub **Org Settings -> Secrets and variables -> Actions**, add `SNYK_TOKEN` (used by `snyk test` SCA and `snyk code test` SAST).
+1. **Configure Org Secret:** Under GitHub **Org Settings -> Secrets and variables -> Actions**, add `SNYK_TOKEN` (used by `snyk test` SCA and `snyk code test` SAST). The secret is optional: without it the Snyk gate is waived as NOT TESTED (warning, non-blocking). With it, only Critical findings block the PR; High and below warn.
 2. **Drop the 15-Line Caller into Each Product Repo:** From `ai-sdlc-github-pr-gates.zip`, copy the stack-matched file (remember to show hidden `.github/` folders first):
    - `product-repo-callers/<stack>/.github/workflows/ai-sdlc-gate.yml` -> `<repo>/.github/workflows/ai-sdlc-gate.yml`
    - Replace `YOUR-ORG` with your GitHub organization name and pin `@v3.2.0`.

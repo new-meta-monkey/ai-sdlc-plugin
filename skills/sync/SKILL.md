@@ -1,6 +1,6 @@
 ---
 name: sync
-description: Standalone Utility: Manually verify SHA-256 chains and sync telemetry + latest org/project configs with the GitHub Audit Hub.
+description: "Standalone Utility: Manually verify SHA-256 chains and sync telemetry + latest org/project configs with the GitHub Audit Hub."
 ---
 
 # Manual Team Sync & Ledger Verify (`/ai-sdlc:sync`)

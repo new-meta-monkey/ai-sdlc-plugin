@@ -1,6 +1,6 @@
 ---
 name: test
-description: Standalone Utility: Auto-detect stack and run build, lint, tests, WCAG 2.2 AA, and hybrid Snyk checks with deterministic log digests and auto-fix loop.
+description: "Standalone Utility: Auto-detect stack and run build, lint, tests, WCAG 2.2 AA, and hybrid Snyk checks with deterministic log digests and auto-fix loop."
 ---
 
 # Standalone Test, Snyk & WCAG Runner (`/ai-sdlc:test`)

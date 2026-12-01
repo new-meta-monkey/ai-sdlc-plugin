@@ -1,6 +1,6 @@
 ---
 name: be-contract-load-test
-description: Specialized Backend Contract Parity (OpenAPI/Pact) and Load/Resilience Testing (k6/Gatling) phase extension (`BACKEND_TESTING`) for Spring Boot and .NET services.
+description: "Specialized Backend Contract Parity (OpenAPI/Pact) and Load/Resilience Testing (k6/Gatling) phase extension (`BACKEND_TESTING`) for Spring Boot and .NET services."
 ---
 
 # Backend Contract & Load Testing (`/ai-sdlc:be-contract-load-test`)

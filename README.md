@@ -77,7 +77,7 @@ It shows Executive Overview, Cost & ROI, Delivery Start to End, Tool Improvement
 
 ### PR gates on product repos (about 3 minutes per repo)
 
-1. Add the org-level Actions secret `SNYK_TOKEN` under Org Settings, Secrets and variables, Actions.
+1. Add the org-level Actions secret `SNYK_TOKEN` under Org Settings, Secrets and variables, Actions. This secret is optional: without it, the Snyk job is waived as **NOT TESTED** (a warning in the PR checks, non-blocking). With it, Snyk runs and **only Critical findings block the PR**; High, Medium and Low warn without blocking.
 2. Run the installer from this repo for each product repo:
    ```bash
    node scripts/install-pr-gate.mjs --stack spring-boot --org new-meta-monkey --target ../orders-api --be-contract-test
@@ -94,7 +94,8 @@ Multiple teams, separate audit logs: see [Multi-Team Setup](docs/multi-team-setu
 ## Governance rules
 
 - **Hard blocks (local and GitHub):** hardcoded secrets, `git push --force main`, autonomous edits to settings, hooks, org config or CI files, unflagged destructive DDL (`DROP TABLE`, `TRUNCATE`).
-- **Soft warnings (non-blocking locally, hard-enforced on GitHub PR):** pre-gate edits, large file reads (over 400 lines), open Snyk High/Critical or WCAG Serious/Critical findings during local dev.
+- **Soft warnings (non-blocking locally, hard-enforced on GitHub PR):** pre-gate edits, large file reads (over 400 lines), WCAG Serious/Critical findings during local dev.
+- **Snyk (GitHub PR):** only **Critical** findings block the merge. High, Medium and Low findings warn without blocking. If `SNYK_TOKEN` is not configured, or a scan cannot produce a report, the Snyk gate is waived as **NOT TESTED** (warning, non-blocking). `fast-track-poc` profile or an audited `[WAIVE-SNYK: reason]` PR tag makes all findings advisory.
 
 ## Autonomy graduation
 

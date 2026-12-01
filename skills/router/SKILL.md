@@ -1,6 +1,6 @@
 ---
 name: router
-description: Natural-language intent compiler & progressive disclosure router. Infers profile (enterprise, mvp-poc, migration, brownfield-jira, standalone) without requiring flags.
+description: "Natural-language intent compiler & progressive disclosure router. Infers profile (enterprise, mvp-poc, migration, brownfield-jira, standalone) without requiring flags."
 ---
 
 # Natural-Language Intent Router

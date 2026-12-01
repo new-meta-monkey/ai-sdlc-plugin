@@ -121,7 +121,7 @@ The platform is cleanly separated into **three core ZIP bundles** (plus one opti
    * Protect `main` so developers push only to `sync/<project>/<dev>` branches.
 
 ### Phase C: Protect Product Repos With Server-Side PR Gates (3 Minutes / Repo)
-1. Add org-level Actions secret `SNYK_TOKEN` under **Org Settings → Secrets and variables → Actions**.
+1. Add org-level Actions secret `SNYK_TOKEN` under **Org Settings → Secrets and variables → Actions**. Optional: without it the Snyk gate is waived as NOT TESTED (warning, non-blocking); with it, only Critical findings block the PR and High and below warn.
 2. Run the 1-command installer from `ai-sdlc-github-pr-gates-v3.2/` for each product repository:
    ```bash
    node scripts/install-pr-gate.mjs --stack spring-boot --org <org> --target ../orders-api --be-contract-test

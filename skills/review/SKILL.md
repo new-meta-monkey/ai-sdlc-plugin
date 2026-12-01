@@ -1,6 +1,6 @@
 ---
 name: review
-description: Standalone Utility: Run risk-tiered diff review (`det-impact.mjs`) + matching personas + optional Dev Review Mermaid flow on any branch.
+description: "Standalone Utility: Run risk-tiered diff review (`det-impact.mjs`) + matching personas + optional Dev Review Mermaid flow on any branch."
 ---
 
 # Standalone Diff & Security/A11y Review (`/ai-sdlc:review`)

@@ -1,6 +1,6 @@
 ---
 name: start
-description: Autopilot Verb 1: Interactive Brainstorm -> Mode-Adaptive Markdown Discovery (Enterprise, Local-First POC/MVP, Migration, or Brownfield Jira+Figma) -> Impacted Files, Mermaid Flows, Subtasks & PERT -> Checkpoint 1.
+description: "Autopilot Verb 1: Interactive Brainstorm → Mode-Adaptive Markdown Discovery (Enterprise, Local-First POC/MVP, Migration, or Brownfield Jira+Figma) → Impacted Files, Mermaid Flows, Subtasks & PERT → Checkpoint 1."
 ---
 
 # Autopilot Verb 1: Start (`/ai-sdlc:start`)

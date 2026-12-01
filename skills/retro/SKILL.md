@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Standalone Utility: Analyze audit trail & toolInsights (remediation causes, warn overrides, spec-gap ratio, cache hit %, model misallocation) to improve CONSTRAINTS.md and factory rules.
+description: "Standalone Utility: Analyze audit trail & toolInsights (remediation causes, warn overrides, spec-gap ratio, cache hit %, model misallocation) to improve CONSTRAINTS.md and factory rules."
 ---
 
 # Factory & Tool Improvement Retro (`/ai-sdlc:retro`)
