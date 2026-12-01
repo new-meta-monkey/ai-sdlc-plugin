@@ -1,0 +1,264 @@
+{
+  "schemaVersion": "3.3.0",
+  "policy": {
+    "strategy": "curated-composition",
+    "excludeCompetingRouters": [
+      "ask-matt",
+      "using-agent-skills"
+    ],
+    "installDir": ".ai-sdlc/vendor-skills",
+    "notes": "AI-SDLC owns governance, SHA-256 audit, PERT estimation, Checkpoints 1 & 2, and single routing. Upstream engineering and Angular skills provide specialized execution playbooks."
+  },
+  "sources": {
+    "mattpocock-engineering": {
+      "repo": "https://github.com/mattpocock/skills",
+      "path": "skills/engineering",
+      "installCmd": "npx skills add mattpocock/skills",
+      "pluginInstallClaude": "claude plugin install mattpocock-skills@claude-plugins-official",
+      "skills": [
+        {
+          "name": "grill-with-docs",
+          "phase": "BRAINSTORMING",
+          "role": [
+            "po",
+            "ba",
+            "engineering"
+          ],
+          "purpose": "Grilling session that refines GLOSSARY.md and ADRs inline"
+        },
+        {
+          "name": "to-spec",
+          "phase": "DISCOVERY",
+          "role": [
+            "po",
+            "ba"
+          ],
+          "purpose": "Synthesize conversation into structured specification"
+        },
+        {
+          "name": "to-tickets",
+          "phase": "PLANNING",
+          "role": [
+            "ba",
+            "engineering"
+          ],
+          "purpose": "Tracer-bullet ticket DAG with explicit blocking edges"
+        },
+        {
+          "name": "implement",
+          "phase": "BUILDING",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "TDD seam-driven ticket execution"
+        },
+        {
+          "name": "implement-spec",
+          "phase": "BUILDING",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Parallel ready-frontier subagent execution on an integration branch"
+        },
+        {
+          "name": "improve-codebase-architecture",
+          "phase": "DISCOVERY",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Brownfield architectural deepening scan and visual report"
+        },
+        {
+          "name": "wayfinder",
+          "phase": "PLANNING",
+          "role": [
+            "po",
+            "engineering"
+          ],
+          "purpose": "Multi-session decision map for large initiatives"
+        },
+        {
+          "name": "triage",
+          "phase": "DISCOVERY",
+          "role": [
+            "ba",
+            "qa"
+          ],
+          "purpose": "Structured issue triage state machine"
+        },
+        {
+          "name": "retro",
+          "phase": "COMPLETED",
+          "role": [
+            "engineering",
+            "qa"
+          ],
+          "purpose": "Post-session environment, standards and tooling improvements"
+        }
+      ]
+    },
+    "addyosmani-agent-skills": {
+      "repo": "https://github.com/addyosmani/agent-skills",
+      "path": "skills",
+      "installCmd": "npx skills add addyosmani/agent-skills",
+      "pluginInstallClaude": "/plugin marketplace add https://github.com/addyosmani/agent-skills.git && /plugin install agent-skills@addy-agent-skills",
+      "skills": [
+        {
+          "name": "interview-me",
+          "phase": "BRAINSTORMING",
+          "role": [
+            "po",
+            "ba"
+          ],
+          "purpose": "One-question-at-a-time requirements interrogation"
+        },
+        {
+          "name": "spec-driven-development",
+          "phase": "DISCOVERY",
+          "role": [
+            "po",
+            "ba",
+            "engineering"
+          ],
+          "purpose": "Structured SPEC.md before coding"
+        },
+        {
+          "name": "planning-and-task-breakdown",
+          "phase": "PLANNING",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Granular plan and task checklists"
+        },
+        {
+          "name": "test-driven-development",
+          "phase": "BUILDING",
+          "role": [
+            "engineering",
+            "qa"
+          ],
+          "purpose": "Enforced Red-Green-Refactor cycle"
+        },
+        {
+          "name": "incremental-implementation",
+          "phase": "BUILDING",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Thin verified vertical slices"
+        },
+        {
+          "name": "frontend-ui-engineering",
+          "phase": "BUILDING",
+          "stack": [
+            "angular",
+            "react"
+          ],
+          "purpose": "Accessible, resilient UI engineering"
+        },
+        {
+          "name": "code-review-and-quality",
+          "phase": "AI_REVIEW",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Five-axis pre-merge code quality review"
+        },
+        {
+          "name": "security-and-hardening",
+          "phase": "AI_REVIEW",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Input validation, auth, data protection and OWASP hardening"
+        },
+        {
+          "name": "performance-optimization",
+          "phase": "AI_REVIEW",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Measure-first Core Web Vitals, bundle and backend profiling"
+        },
+        {
+          "name": "observability-and-instrumentation",
+          "phase": "BUILDING",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Structured logging, RED metrics and OpenTelemetry tracing"
+        },
+        {
+          "name": "debugging-and-error-recovery",
+          "phase": "TESTING",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Evidence-driven root cause diagnosis"
+        },
+        {
+          "name": "shipping-and-launch",
+          "phase": "SHIPPING",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Feature flags, staged rollouts and rollback checklists"
+        },
+        {
+          "name": "context-engineering",
+          "phase": "DISCOVERY",
+          "role": [
+            "engineering"
+          ],
+          "purpose": "Context packing and token hygiene"
+        }
+      ]
+    },
+    "angular-official": {
+      "repo": "https://github.com/angular/skills",
+      "path": ".",
+      "installCmd": "npx skills add https://github.com/angular/skills",
+      "skills": [
+        {
+          "name": "angular-developer",
+          "phase": "BUILDING",
+          "stack": [
+            "angular"
+          ],
+          "purpose": "Official Angular v22+ signals, linkedSignal, resource, httpResource, forms, DI, routing, SSR, ARIA and CLI"
+        },
+        {
+          "name": "angular-new-app",
+          "phase": "DISCOVERY",
+          "stack": [
+            "angular"
+          ],
+          "purpose": "Official modern Angular CLI project scaffolding and structure"
+        }
+      ]
+    },
+    "ng-agentic-skills": {
+      "repo": "https://github.com/L-X-T/ng-agentic-skills",
+      "path": ".agents/skills",
+      "installCmd": "npx skills add L-X-T/ng-agentic-skills",
+      "skills": [
+        {
+          "name": "ng-accessibility",
+          "phase": "TESTING",
+          "stack": [
+            "angular"
+          ],
+          "purpose": "WCAG 2.x AA and Angular CDK/ARIA patterns and checklists"
+        },
+        {
+          "name": "ng-performance",
+          "phase": "AI_REVIEW",
+          "stack": [
+            "angular"
+          ],
+          "purpose": "Measure -> Identify -> Fix -> Verify Angular Core Web Vitals, OnPush, NgOptimizedImage and RxJS hygiene"
+        }
+      ]
+    }
+  }
+}

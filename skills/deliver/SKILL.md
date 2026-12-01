@@ -1,26 +1,27 @@
 ---
 name: deliver
-description: "Autopilot Verb 2: Non-blocking continuous execution (Claim → TDD Build → Test + Hybrid Snyk + WCAG Auto-Fix → Late Integration → Risk-Tiered Review → Open PRs) → Checkpoint 2."
+description: "Autopilot Verb 2 for non-blocking continuous delivery covering claim, TDD build, tests, hybrid Snyk and WCAG auto-fix, optional backend testing, late integration, risk-tiered review, PR creation, and Checkpoint 2."
 ---
 
 # Autopilot Verb 2: Deliver (`/ai-sdlc:deliver`)
-1. If claiming a specific ticket from a multi-dev plan, verify assignment via Jira/GitHub MCP or `agile-engine.mjs claim`, and ensure active run is initialized (`--pre-approved` if parent Gate 1 already locked).
+- **Upstream Playbook References (when installed in `.ai-sdlc/vendor-skills/`):** `test-driven-development`, `incremental-implementation`, `implement`, `frontend-ui-engineering`, `observability-and-instrumentation`, `angular-developer`, `ng-accessibility`, `ng-performance`, `debugging-and-error-recovery`, `code-review-and-quality`, `security-and-hardening`.
+1. If claiming a ticket from a multi-dev plan, verify assignment via Jira/GitHub MCP or `agile-engine.mjs claim`, and initialize run (`--pre-approved` if parent Gate 1 locked).
 2. **Build (`BUILDING`):**
-   - Load ONLY the target repo's layered policies (`policies/common/*` -> `policies/domains/<domain>-common.md` -> `CONSTRAINTS.md` -> `stacks/<stack>/standards.md`).
-   - Implement in incremental TDD slices (BE against frozen OpenAPI contract; FE with MSW/Prism mocks + WCAG 2.2 AA; DB with expand-and-contract DDL + rollback).
-   - Whenever the user adds an explicit net-new requirement mid-build, record it via `audit-engine.mjs record-addition --summary "..." --delta-hours <n> --ac "AC-x"`.
+   - Load ONLY the target repo's layered policies + stack `upstreamSkills[]`.
+   - Implement in incremental TDD slices (BE against frozen OpenAPI; FE with MSW/Prism mocks + WCAG 2.2 AA; DB with expand-and-contract DDL + rollback).
+   - Record explicit net-new requirements added mid-build via `audit-engine.mjs record-addition --summary "..." --delta-hours <n> --ac "AC-x"`.
 3. **Test, Snyk & WCAG (`TESTING`):**
-   - Run OS-aware stack commands (`build`, `lint`, `test`, `a11y`, `snykSca`/`snykCode`) and pipe outputs through `scripts/det-digest.mjs` (never paste huge raw logs into context).
-   - Auto-remediate up to 3 loops (logging `record-quality remediation --cause <type>`).
-   - **Smart Ask-for-Guidance:** If `det-digest.mjs` returns `AUTH_SESSION_EXPIRED`, immediately pause and ask the human to refresh SSO via `auth-capture.mjs` / Workbench. If loop 3 fails or a frozen contract breaks, pause with 2-3 options + recommended default.
-   - Log minimal phase summary (`record-phase-trace TESTING`).
+   - Run OS-aware stack commands and pipe raw logs through `scripts/det-digest.mjs`.
+   - Auto-remediate up to 3 loops (`record-quality remediation --cause <type>`).
+   - **Smart Ask-for-Guidance:** If `det-digest.mjs` flags `AUTH_SESSION_EXPIRED`, pause cleanly for SSO refresh (`auth-capture.mjs`). If loop 3 fails or a frozen contract breaks, pause with 2-3 options + default.
+   - Log minimal summary (`record-phase-trace TESTING`).
 4. **Optional Extended Phases (`BACKEND_TESTING`, `INTEGRATING`):**
-   - Run any registered custom backend contract/load test phases from `config/pipeline-phases.json`, then swap FE mocks to live BE/DB and run Playwright + `axe-core` E2E (`record-phase-trace INTEGRATING`).
+   - Run registered backend contract/load tests, then swap FE mocks to live BE/DB and run Playwright + `axe-core` E2E.
 5. **Risk-Tiered AI Review (`AI_REVIEW`):**
-   - Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/det-impact.mjs"` to compute deterministic risk tier (`low|medium|high`) and exact `impactedFiles[]`.
-   - Low risk: inline self-check only (0 subagents). Medium risk: `code-reviewer` + `security-a11y-auditor`. High risk: matching personas in parallel.
-   - Open PRs via GitHub MCP including Parent/Subtask IDs, Impacted Files, Mermaid flow (if multi-layer), Snyk/WCAG/DB digest, and Base Est vs AI Time/Cost.
-6. **Checkpoint 2:** Transition to `AWAITING_SHIP_APPROVAL`. Invite human to review PRs and click **Approve Ship** (or audited waiver) in Dev Helper Workbench.
+   - Run `det-impact.mjs` for deterministic risk tier (`low|medium|high`) and exact `impactedFiles[]`.
+   - Low risk: inline self-check (0 subagents). Medium risk: `code-reviewer` + `security-a11y-auditor`. High risk: matching personas in parallel.
+   - Open PRs via GitHub MCP with ticket refs, Impacted Files, Mermaid flow (if multi-layer), Snyk/WCAG/DB digest, and Base Est vs AI Time/Cost.
+6. **Checkpoint 2:** Transition to `AWAITING_SHIP_APPROVAL` for Workbench sign-off.
 
 ## Anti-Rationalization Rules
 | Excuse | Rebuttal |

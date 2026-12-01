@@ -1,9 +1,10 @@
 ---
 name: retro
-description: "Standalone Utility: Analyze audit trail & toolInsights (remediation causes, warn overrides, spec-gap ratio, cache hit %, model misallocation) to improve CONSTRAINTS.md and factory rules."
+description: "Standalone utility to analyze audit trail toolInsights including remediation causes, warn overrides, spec-gap ratio, cache hit rate, and model misallocation to improve CONSTRAINTS.md and factory rules."
 ---
 
 # Factory & Tool Improvement Retro (`/ai-sdlc:retro`)
+- **Upstream Playbook Reference:** `mattpocock/skills:retro`.
 - Inspect `.ai-sdlc/runs/*/metrics.json` `toolInsights`:
   1. Top `remediationCauses` -> tighten repo `CONSTRAINTS.md` or stack `standards.md`.
   2. Frequent `warnOverrides` -> tune noisy rules or automate fixes.

@@ -28,5 +28,10 @@
     "policies/common/security-snyk.md",
     "policies/domains/frontend-common.md",
     "stacks/react/standards.md"
+  ],
+  "upstreamSkills": [
+    "addyosmani/agent-skills:frontend-ui-engineering",
+    "addyosmani/agent-skills:performance-optimization",
+    "addyosmani/agent-skills:test-driven-development"
   ]
 }

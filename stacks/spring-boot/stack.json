@@ -26,5 +26,10 @@
     "policies/common/security-snyk.md",
     "policies/domains/backend-common.md",
     "stacks/spring-boot/standards.md"
+  ],
+  "upstreamSkills": [
+    "addyosmani/agent-skills:security-and-hardening",
+    "addyosmani/agent-skills:observability-and-instrumentation",
+    "addyosmani/agent-skills:test-driven-development"
   ]
 }

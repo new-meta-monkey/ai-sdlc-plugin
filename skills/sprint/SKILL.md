@@ -1,6 +1,6 @@
 ---
 name: sprint
-description: "Standalone Utility: Manage Agile backlog and sprint cycles natively without Jira, OR sync clash-free with Jira using field-level Single Source of Truth mapping."
+description: "Standalone utility to manage Agile backlogs and sprint cycles natively without Jira or sync clash-free with Jira using field-level Single Source of Truth mapping."
 ---
 
 # Agile Backlog & Sprint Manager (`/ai-sdlc:sprint`)

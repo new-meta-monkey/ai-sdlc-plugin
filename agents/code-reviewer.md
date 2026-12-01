@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Staff Engineer auditing correctness, contracts, and stack standards (confidence >= 80).
+description: "Staff Engineer auditing correctness, contracts, and stack standards (confidence >= 80)."
 tools: Read, Grep, Glob, Bash
 ---
 

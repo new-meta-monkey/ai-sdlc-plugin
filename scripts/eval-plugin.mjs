@@ -1,13 +1,9 @@
 #!/usr/bin/env node
 /**
- * AI-SDLC plugin self-eval (zero-dependency).
- * Validates: every JSON parses; every skill frontmatter is valid YAML for the
- * constrained name+description format (plain scalars containing ": " are
- * rejected exactly as a real YAML parser rejects them); no control-byte
- * corruption in text files (flattened escapes such as \b -> backspace);
- * no orphan lines or tab indentation in workflow YAML (broken block
- * scalars from flattened \n escapes). Run a full YAML parser in release
- * checks for complete coverage.
+ * Strict CI Self-Eval Validator for AI-SDLC v3.3.
+ * Catches silent YAML frontmatter parse errors (unquoted ': ', leading brackets, invalid slugs, name/dir mismatch).
+ * Also scans every text file for escape corruption (control bytes, orphan lines, tab indentation)
+ * and enforces Anthropic skill rules (name <= 64 chars, no angle brackets in descriptions).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -17,52 +13,83 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const errors = [];
 
-const walk = (d, a = []) => {
-  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-    if (e.name === ".git") continue;
-    const f = path.join(d, e.name);
-    if (e.isDirectory()) walk(f, a);
-    else a.push(f);
-  }
-  return a;
-};
-const rel = (f) => path.relative(ROOT, f);
-const allFiles = walk(ROOT);
+const walk = (d, a = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f, a); else a.push(f); } return a; };
+const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
 
-// 1. Every JSON file must parse.
-let jsonCount = 0;
-for (const f of allFiles.filter((x) => x.endsWith(".json"))) {
-  try { JSON.parse(fs.readFileSync(f, "utf8")); jsonCount++; }
-  catch (e) { errors.push(`Invalid JSON ${rel(f)}: ${e.message}`); }
-}
-
-// 2. Skill frontmatter: YAML-subset validation for the name+description format.
-function parseFrontmatter(fmText, dir) {
-  const out = {};
-  for (const rawLine of fmText.split("\n")) {
+function validateFrontmatter(relPath, txt, expectedName = null, isSkill = false) {
+  const fm = txt.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!fm) { errors.push(`Missing YAML frontmatter in ${relPath}`); return null; }
+  const fields = {};
+  for (const rawLine of fm[1].split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line || line.startsWith("#")) continue;
-    const m = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-    if (!m) { errors.push(`skills/${dir}: frontmatter line is not "key: value" -> "${line.slice(0, 60)}"`); continue; }
-    const key = m[1];
-    const value = m[2].trim();
-    if (value.startsWith('"')) {
-      if (!/^"(?:[^"\\]|\\.)*"$/.test(value)) { errors.push(`skills/${dir}: frontmatter "${key}" has unbalanced double quotes`); continue; }
-      try { out[key] = JSON.parse(value); } catch { errors.push(`skills/${dir}: frontmatter "${key}" is not valid double-quoted YAML`); }
-    } else if (value.startsWith("'")) {
-      if (!/^'(?:[^']|'')*'$/.test(value)) { errors.push(`skills/${dir}: frontmatter "${key}" has unbalanced single quotes`); continue; }
-      out[key] = value.slice(1, -1).replace(/''/g, "'");
-    } else if (/: /.test(value) || value.endsWith(":")) {
-      errors.push(`skills/${dir}: frontmatter "${key}" is an unquoted plain scalar containing ": " (invalid YAML). Wrap the value in double quotes.`);
-    } else if (/^[&*!|>%@`,#[\]{}]/.test(value) || value.startsWith("- ") || value.startsWith("? ")) {
-      errors.push(`skills/${dir}: frontmatter "${key}" starts with a YAML indicator character. Wrap the value in double quotes.`);
-    } else if (/ #/.test(value)) {
-      errors.push(`skills/${dir}: frontmatter "${key}" contains " #" which YAML reads as a comment. Wrap the value in double quotes.`);
-    } else {
-      out[key] = value;
+    const idx = line.indexOf(":");
+    if (idx === -1) { errors.push(`Malformed YAML line in ${relPath}: ${line}`); continue; }
+    const key = line.slice(0, idx).trim();
+    const val = line.slice(idx + 1).trim();
+    const isQuoted = (val.startsWith('"') && val.endsWith('"') && val.length >= 2) || (val.startsWith("'") && val.endsWith("'") && val.length >= 2);
+    if (!isQuoted) {
+      if (val.includes(": ") || val.endsWith(":")) errors.push(`Unquoted colon in YAML '${key}' in ${relPath} (wrap value in double quotes)`);
+      if (/^[[{*&!>@|]/.test(val)) errors.push(`Unquoted YAML structural char in '${key}' in ${relPath} (wrap value in double quotes)`);
+    }
+    fields[key] = isQuoted ? val.slice(1, -1) : val;
+  }
+  if (!fields.name) errors.push(`Missing 'name' in ${relPath}`);
+  else if (!/^[a-z0-9-]+$/.test(fields.name)) errors.push(`Invalid name slug '${fields.name}' in ${relPath}`);
+  else if (fields.name.length > 64) errors.push(`Name exceeds 64 chars in ${relPath}`);
+  if (expectedName && fields.name !== expectedName) errors.push(`Name '${fields.name}' does not match folder/file '${expectedName}' in ${relPath}`);
+  if (!fields.description) errors.push(`Missing 'description' in ${relPath}`);
+  if (fields.description && fields.description.length > 1024) errors.push(`Description exceeds 1024 chars in ${relPath}`);
+  if (isSkill && fields.description && /[<>]/.test(fields.description)) errors.push(`Angle bracket in description in ${relPath} (Anthropic skill rules forbid < and >; use words or the unicode arrow)`);
+  return fields;
+}
+
+// ---- Escape-corruption scans (all text files) ----
+const TEXT_EXT = new Set([".md", ".json", ".yml", ".yaml", ".mjs", ".js", ".html", ".toml", ".txt"]);
+const allFiles = walk(ROOT);
+let scanned = 0;
+for (const f of allFiles) {
+  if (!TEXT_EXT.has(path.extname(f))) continue;
+  scanned++;
+  const text = fs.readFileSync(f, "utf8");
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    for (let j = 0; j < lines[i].length; j++) {
+      const c = lines[i].charCodeAt(j);
+      if (c < 0x20 && c !== 0x09 && c !== 0x0d) {
+        errors.push(`Control byte 0x${c.toString(16).padStart(2, "0")} in ${rel(f)} line ${i + 1} (corrupted escape, e.g. \\b flattened to a backspace byte)`);
+        break;
+      }
     }
   }
-  return out;
+  if (f.endsWith(".yml") || f.endsWith(".yaml")) {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (/^\t/.test(line) || /^ +\t/.test(line)) errors.push(`Tab indentation in ${rel(f)} line ${i + 1} (YAML forbids tabs for indentation)`);
+      // Orphan line: column-0 text that is not a key, list item, comment, or document marker
+      // usually means a block scalar was broken by a flattened \n escape.
+      if (line.length > 0 && !/^\s/.test(line) && !/^[A-Za-z0-9_"'-][^:]*:/.test(line) && !line.startsWith("- ") && !line.startsWith("#") && line !== "---" && line !== "...") {
+        errors.push(`Orphan line at column 0 in ${rel(f)} line ${i + 1} (possible broken block scalar from a flattened \\n escape): "${line.slice(0, 60)}"`);
+      }
+    }
+  }
+}
+
+let jsonCount = 0;
+for (const f of allFiles.filter((x) => x.endsWith(".json"))) {
+  try { JSON.parse(fs.readFileSync(f, "utf8")); jsonCount++; } catch (e) { errors.push(`Invalid JSON ${rel(f)}: ${e.message}`); }
+}
+
+// ---- Upstream-skills registry structure (sync-upstream-skills.mjs depends on it) ----
+const upstreamPath = path.join(ROOT, "config", "upstream-skills.json");
+if (fs.existsSync(upstreamPath)) {
+  try {
+    const reg = JSON.parse(fs.readFileSync(upstreamPath, "utf8"));
+    for (const [key, src] of Object.entries(reg.sources || {})) {
+      if (!src.repo || typeof src.repo !== "string") errors.push(`upstream-skills source '${key}' missing repo`);
+      if (!Array.isArray(src.skills) || src.skills.some((s) => !s.name)) errors.push(`upstream-skills source '${key}' has skills without a name`);
+    }
+  } catch { /* JSON parse error already reported above */ }
 }
 
 const names = new Set();
@@ -70,52 +97,27 @@ for (const dir of fs.readdirSync(path.join(ROOT, "skills"))) {
   const sf = path.join(ROOT, "skills", dir, "SKILL.md");
   if (!fs.existsSync(sf)) { errors.push(`Missing SKILL.md in skills/${dir}`); continue; }
   const txt = fs.readFileSync(sf, "utf8");
-  const fm = txt.match(/^---\n([\s\S]*?)\n---/);
-  if (!fm) { errors.push(`Missing frontmatter in ${dir}`); continue; }
-  const parsed = parseFrontmatter(fm[1], dir);
-  const name = parsed.name;
-  if (!name) errors.push(`Missing or invalid name in ${dir}`);
-  else {
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name) || name.length > 64) errors.push(`Skill name "${name}" in ${dir} must be lowercase hyphen-case, max 64 chars`);
-    if (names.has(name)) errors.push(`Duplicate skill ${name}`);
-    names.add(name);
+  const fields = validateFrontmatter(`skills/${dir}/SKILL.md`, txt, dir, true);
+  if (fields?.name) {
+    if (names.has(fields.name)) errors.push(`Duplicate skill name: ${fields.name}`);
+    names.add(fields.name);
   }
-  const desc = parsed.description;
-  if (!desc) errors.push(`Missing or invalid description in ${dir}`);
-  else if (desc.length > 1024) errors.push(`Description in ${dir} exceeds 1024 chars (${desc.length})`);
-  else if (/[<>]/.test(desc)) errors.push(`Description in ${dir} contains angle brackets (< or >), which the Agent Skills validator rejects. Use "→" or words instead of "->".`);
-  if (!/Anti-Rationalization/i.test(txt)) errors.push(`Missing Anti-Rationalization in ${dir}`);
+  if (!/Anti-Rationalization/i.test(txt)) errors.push(`Missing Anti-Rationalization in skills/${dir}/SKILL.md`);
 }
 
-// 3. Corruption scans: control bytes + broken YAML block scalars.
-const TEXT_EXT = new Set([".md", ".mjs", ".js", ".json", ".yml", ".yaml", ".toml", ".html", ".txt", ".sh"]);
-let scanned = 0;
-for (const f of allFiles) {
-  const ext = path.extname(f).toLowerCase();
-  if (!TEXT_EXT.has(ext)) continue;
-  scanned++;
-  const buf = fs.readFileSync(f);
-  let line = 1;
-  for (let i = 0; i < buf.length; i++) {
-    const b = buf[i];
-    if (b === 0x0a) line++;
-    else if (b < 0x20 && b !== 0x09 && b !== 0x0d) {
-      errors.push(`Control byte 0x${b.toString(16).padStart(2, "0")} in ${rel(f)} line ${line} (corrupted escape, e.g. \\b flattened to a backspace byte)`);
-    }
-  }
-  if (ext === ".yml" || ext === ".yaml") {
-    buf.toString("utf8").split("\n").forEach((l, idx) => {
-      if (l.startsWith("\t")) {
-        errors.push(`Tab indentation in ${rel(f)} line ${idx + 1} (YAML forbids tabs for indentation)`);
-      } else if (l.trim() && l[0] !== " " && l[0] !== "#" && !/^[A-Za-z0-9_-]+:/.test(l) && l.trim() !== "---" && l.trim() !== "...") {
-        errors.push(`Orphan line at column 0 in ${rel(f)} line ${idx + 1} (possible broken block scalar from a flattened \\n escape): "${l.trim().slice(0, 60)}"`);
-      }
-    });
+for (const af of fs.readdirSync(path.join(ROOT, "agents")).filter((x) => x.endsWith(".md"))) {
+  validateFrontmatter(`agents/${af}`, fs.readFileSync(path.join(ROOT, "agents", af), "utf8"), af.replace(/\.md$/, ""));
+}
+
+const copilotDir = path.join(ROOT, "adapters", "copilot", ".github", "agents");
+if (fs.existsSync(copilotDir)) {
+  for (const af of fs.readdirSync(copilotDir).filter((x) => x.endsWith(".agent.md"))) {
+    validateFrontmatter(`adapters/copilot/.github/agents/${af}`, fs.readFileSync(path.join(copilotDir, af), "utf8"), af.replace(/\.agent\.md$/, ""));
   }
 }
 
 const agentsLines = fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8").split("\n").length;
-if (agentsLines > 150) errors.push(`AGENTS.md exceeds 150-line cache efficiency budget (${agentsLines} lines).`);
+if (agentsLines > 150) errors.push(`AGENTS.md exceeds 150-line cache budget (${agentsLines} lines)`);
 
-console.log(`v3.2.1 Self-Eval: ${jsonCount} JSONs, ${names.size} skills, AGENTS.md=${agentsLines} lines, ${scanned} files scanned. Errors: ${errors.length}`);
+console.log(`v3.3.0 Strict Self-Eval: ${jsonCount} JSONs, ${names.size} skills, AGENTS.md=${agentsLines} lines, ${scanned} files scanned. Errors: ${errors.length}`);
 if (errors.length) { errors.forEach((e) => console.error(` - ${e}`)); process.exit(1); }

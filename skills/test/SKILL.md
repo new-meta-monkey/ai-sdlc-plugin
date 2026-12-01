@@ -1,9 +1,10 @@
 ---
 name: test
-description: "Standalone Utility: Auto-detect stack and run build, lint, tests, WCAG 2.2 AA, and hybrid Snyk checks with deterministic log digests and auto-fix loop."
+description: "Standalone utility to auto-detect stack and run build, lint, unit tests, WCAG 2.2 AA accessibility, and hybrid Snyk security checks with deterministic log digests and auto-fix loop."
 ---
 
 # Standalone Test, Snyk & WCAG Runner (`/ai-sdlc:test`)
+- **Upstream Playbook References:** `test-driven-development`, `debugging-and-error-recovery`, `ng-accessibility`.
 - **Standalone Mode:** Zero active run needed. Run `det-scan.mjs`, execute OS-aware commands from `stacks/<stack>/stack.json`, parse via `det-digest.mjs`, fix up to 3 loops (respecting `AUTH_SESSION_EXPIRED`), and log `audit-engine.mjs adhoc --skill test`.
 
 ## Anti-Rationalization Rules

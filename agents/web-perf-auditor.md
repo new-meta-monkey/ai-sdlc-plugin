@@ -1,6 +1,6 @@
 ---
 name: web-perf-auditor
-description: Performance Engineer auditing Core Web Vitals & ORM N+1 queries.
+description: "Performance Engineer auditing Core Web Vitals & ORM N+1 queries."
 tools: Read, Grep, Glob, Bash
 ---
 

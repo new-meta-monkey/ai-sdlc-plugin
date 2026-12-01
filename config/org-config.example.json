@@ -1,7 +1,7 @@
 {
   "schemaVersion": "3.2.0",
   "configVersion": 1,
-  "org": "new-meta-monkey",
+  "org": "acme-corp",
   "updatedAt": "2026-12-01T00:00:00Z",
   "updatedBy": "platform-architect",
   "economics": {

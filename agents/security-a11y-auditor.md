@@ -1,6 +1,6 @@
 ---
 name: security-a11y-auditor
-description: DevSecOps (Snyk + OWASP) & WCAG 2.2 AA auditor.
+description: "DevSecOps (Snyk + OWASP) & WCAG 2.2 AA auditor."
 tools: Read, Grep, Glob, Bash
 ---
 

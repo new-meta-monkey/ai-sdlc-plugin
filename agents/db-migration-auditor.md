@@ -1,6 +1,6 @@
 ---
 name: db-migration-auditor
-description: Database Reliability Engineer auditing DDL safety & rollback.
+description: "Database Reliability Engineer auditing DDL safety & rollback."
 tools: Read, Grep, Glob, Bash
 ---
 

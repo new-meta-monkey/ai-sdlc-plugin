@@ -1,6 +1,6 @@
-# AI-SDLC Plugin — Software Factory v3.2
+# AI-SDLC Plugin — Software Factory v3.3
 
-Control plane and developer runtime for the **Enterprise AI-SDLC Software Factory v3.2**. One cross-agent plugin for **Claude Code**, **OpenAI Codex CLI** and **GitHub Copilot**, using only GitHub, GitHub MCP and Jira MCP.
+Control plane and developer runtime for the **Enterprise AI-SDLC Software Factory v3.3**. One cross-agent plugin for **Claude Code**, **OpenAI Codex CLI** and **GitHub Copilot**, using only GitHub, GitHub MCP and Jira MCP.
 
 ## What it is
 
@@ -23,6 +23,7 @@ Control plane and developer runtime for the **Enterprise AI-SDLC Software Factor
 - **Deterministic zero-token scripts** — workspace registration, agent launcher, preflight doctor, blast-radius impact analysis, log digest, audit engine, cost tracker, gate guard, redaction, agile engine, sync daemon and workbench server.
 - **Dev Helper Workbench** — local interactive UI (http://127.0.0.1:8080) for reviewing Markdown docs and approving checkpoints with one click.
 - **Stacks and roles** — Spring Boot, .NET, Angular, React, SQL DB, QA Playwright; engineering, PO, BA, DB and QA role packs.
+- **Curated upstream skills** — `config/upstream-skills.json` composes vetted third-party playbooks (Matt Pocock engineering skills, Addy Osmani agent skills, official Angular skills, ng-agentic-skills) into `.ai-sdlc/vendor-skills/` via `scripts/sync-upstream-skills.mjs`, matched to stack and phase. Competing meta-routers are excluded; AI-SDLC keeps governance, audit and routing. Setup syncs them automatically; `node scripts/sync-upstream-skills.mjs --list` shows the registry.
 - **Server-side PR governance** — reusable workflow (`.github/workflows/reusable-pr-governance.yml`) and the `install-pr-gate.mjs` installer for product repos. See the setup section below.
 
 ## Two-repo layout
@@ -46,7 +47,7 @@ Product repos stay clean. Governance cannot be bypassed. Team telemetry never su
    ```
 3. Tag the release:
    ```bash
-   git tag v3.2.1 && git push origin v3.2.1
+   git tag v3.3.0 && git push origin v3.3.0
    ```
 
 ### Developer machine (about 5 minutes per project)
@@ -114,4 +115,6 @@ Per project, in the Audit Hub Config Studio: **L1-guided** (weeks 1 to 4, about 
 
 ## Version
 
-**v3.2.1** — YAML validity fixes (skill frontmatter quoted, workflow escape corruption repaired so the secret scan and PR gate parse and run correctly), Snyk gate now blocks only on Critical findings (missing token or failed scan = NOT TESTED waiver, non-blocking), hardened self-eval (real frontmatter validation + corruption scans), MIT LICENSE. Caller templates and the installer now pin `@v3.2.1`.
+**v3.3.0** — Curated upstream-skills composition (registry in `config/upstream-skills.json`, syncer `scripts/sync-upstream-skills.mjs`, stack `upstreamSkills[]` wiring, playbook references in start/deliver/router/setup); YAML-safe persona adapter generation (descriptions JSON-quoted by `build-adapters.mjs`); stricter self-eval (frontmatter slug/name-match/structural-char checks plus escape-corruption scans); skill descriptions rewritten in plain prose. Caller templates and the installer now pin `@v3.3.0`.
+
+**v3.2.1** — YAML validity fixes (skill frontmatter quoted, workflow escape corruption repaired so the secret scan and PR gate parse and run correctly), Snyk gate now blocks only on Critical findings (missing token or failed scan = NOT TESTED waiver, non-blocking), hardened self-eval (real frontmatter validation + corruption scans), MIT LICENSE.

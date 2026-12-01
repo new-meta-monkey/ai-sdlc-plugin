@@ -1,7 +1,7 @@
 {
   "schemaVersion": "3.2.0",
   "configVersion": 1,
-  "org": "new-meta-monkey",
+  "org": "acme-corp",
   "project": "orders-platform",
   "updatedAt": "2026-12-01T00:00:00Z",
   "updatedBy": "tech-lead",
@@ -27,7 +27,7 @@
     "figmaLocalDir": ".ai-sdlc/inputs/figma"
   },
   "auditHub": {
-    "repo": "new-meta-monkey/ai-sdlc-audit-hub",
+    "repo": "acme-corp/ai-sdlc-audit-hub",
     "branch": "main",
     "telemetryRoot": "telemetry",
     "syncDebounceMinutes": 15,
@@ -43,25 +43,25 @@
   "repos": [
     {
       "id": "orders-db",
-      "remote": "new-meta-monkey/orders-db",
+      "remote": "acme-corp/orders-db",
       "stack": "sql-db",
       "role": "db"
     },
     {
       "id": "orders-api",
-      "remote": "new-meta-monkey/orders-api",
+      "remote": "acme-corp/orders-api",
       "stack": "spring-boot",
       "role": "engineering"
     },
     {
       "id": "orders-web",
-      "remote": "new-meta-monkey/orders-web",
+      "remote": "acme-corp/orders-web",
       "stack": "angular",
       "role": "engineering"
     },
     {
       "id": "orders-e2e",
-      "remote": "new-meta-monkey/orders-e2e",
+      "remote": "acme-corp/orders-e2e",
       "stack": "qa-playwright",
       "role": "qa"
     }

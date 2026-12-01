@@ -1,9 +1,10 @@
 ---
 name: review
-description: "Standalone Utility: Run risk-tiered diff review (`det-impact.mjs`) + matching personas + optional Dev Review Mermaid flow on any branch."
+description: "Standalone utility to run risk-tiered diff review via det-impact with matching audit personas and optional Mermaid flow on any branch."
 ---
 
 # Standalone Diff & Security/A11y Review (`/ai-sdlc:review`)
+- **Upstream Playbook References:** `code-review-and-quality`, `security-and-hardening`, `performance-optimization`, `ng-performance`.
 - **Standalone Mode:** Defaults to `git diff main...HEAD`. Run `det-impact.mjs` to determine risk tier and matching personas (`code-reviewer`, `security-a11y-auditor`, `db-migration-auditor`, etc.), generate a Mermaid flow if >=2 layers are touched, output findings (`confidence >= 80`), and log `audit-engine.mjs adhoc --skill review`.
 
 ## Anti-Rationalization Rules

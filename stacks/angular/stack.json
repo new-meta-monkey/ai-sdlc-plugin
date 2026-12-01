@@ -28,5 +28,12 @@
     "policies/common/security-snyk.md",
     "policies/domains/frontend-common.md",
     "stacks/angular/standards.md"
+  ],
+  "upstreamSkills": [
+    "angular/skills:angular-developer",
+    "angular/skills:angular-new-app",
+    "L-X-T/ng-agentic-skills:ng-accessibility",
+    "L-X-T/ng-agentic-skills:ng-performance",
+    "addyosmani/agent-skills:frontend-ui-engineering"
   ]
 }

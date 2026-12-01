@@ -15,10 +15,11 @@ function main() {
   fs.mkdirSync(path.join(ROOT, "adapters", "copilot", ".github", "agents"), { recursive: true });
 
   for (const p of personas) {
-    fs.writeFileSync(path.join(ROOT, "agents", `${p.id}.md`), `---\nname: ${p.id}\ndescription: ${p.description}\ntools: ${p.tools.join(", ")}\n---\n\n${p.instructions}\n`);
-    fs.writeFileSync(path.join(ROOT, "adapters", "codex", "agents", `${p.id}.toml`), `name = "${p.id}"\ndescription = "${p.description.replace(/"/g, '\\"')}"\n\ninstructions = """\n${p.instructions}\n"""\n`);
-    fs.writeFileSync(path.join(ROOT, "adapters", "copilot", ".github", "agents", `${p.id}.agent.md`), `---\nname: ${p.id}\ndescription: ${p.description}\n---\n\n${p.instructions}\n`);
+    const qDesc = JSON.stringify(p.description);
+    fs.writeFileSync(path.join(ROOT, "agents", `${p.id}.md`), `---\nname: ${p.id}\ndescription: ${qDesc}\ntools: ${p.tools.join(", ")}\n---\n\n${p.instructions}\n`);
+    fs.writeFileSync(path.join(ROOT, "adapters", "codex", "agents", `${p.id}.toml`), `name = "${p.id}"\ndescription = ${qDesc}\n\ninstructions = """\n${p.instructions}\n"""\n`);
+    fs.writeFileSync(path.join(ROOT, "adapters", "copilot", ".github", "agents", `${p.id}.agent.md`), `---\nname: ${p.id}\ndescription: ${qDesc}\n---\n\n${p.instructions}\n`);
   }
-  console.log(`Compiled ${personas.length} personas for Claude Code, Codex CLI, and GitHub Copilot.`);
+  console.log(`Compiled ${personas.length} personas (strict YAML-safe) for Claude Code, Codex CLI, and GitHub Copilot.`);
 }
 main();
