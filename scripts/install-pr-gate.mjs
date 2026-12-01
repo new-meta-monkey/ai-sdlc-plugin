@@ -25,7 +25,7 @@
  *   --stack <spring-boot|dotnet|angular|react|sql-db|qa-playwright> (required)
  *   --org <github-org> (required: org owning the product repo; also replaces YOUR-ORG)
  *   --target <repo-dir> (required)
- *   --ref <git ref, default v3.2.0> (tag/branch the installed caller pins + templates are fetched from)
+ *   --ref <git ref, default v3.2.1> (tag/branch the installed caller pins + templates are fetched from)
  *   --profile <enterprise|fast-track-poc, default enterprise>
  *   --plugin-repo <owner/repo, default <org>/ai-sdlc-plugin> (where templates are fetched from)
  *   --be-contract-test (enable backend contract test in the caller)
@@ -46,7 +46,7 @@ const args = process.argv.slice(2);
 const get = (k, fb = "") => { const i = args.indexOf(`--${k}`); return i !== -1 && args[i + 1] ? args[i + 1] : fb; };
 
 const VALID_STACKS = ["spring-boot", "dotnet", "angular", "react", "sql-db", "qa-playwright"];
-const USAGE = "Usage: node scripts/install-pr-gate.mjs --stack <spring-boot|dotnet|angular|react|sql-db|qa-playwright> --org <github-org> --target <repo-dir> [--ref v3.2.0] [--profile enterprise|fast-track-poc] [--plugin-repo <owner/repo>] [--be-contract-test]";
+const USAGE = "Usage: node scripts/install-pr-gate.mjs --stack <spring-boot|dotnet|angular|react|sql-db|qa-playwright> --org <github-org> --target <repo-dir> [--ref v3.2.1] [--profile enterprise|fast-track-poc] [--plugin-repo <owner/repo>] [--be-contract-test]";
 
 /**
  * Read a template file: local checkout first, GitHub remote as fallback.
@@ -85,7 +85,7 @@ async function main() {
   const stack = get("stack");
   const org = get("org");
   const target = get("target");
-  const ref = get("ref", "v3.2.0");
+  const ref = get("ref", "v3.2.1");
   const profile = get("profile", "enterprise");
   const pluginRepo = get("plugin-repo", `${org}/ai-sdlc-plugin`);
   const beContract = args.includes("--be-contract-test");
@@ -113,7 +113,7 @@ async function main() {
   }
   yml = yml
     .replaceAll("YOUR-ORG", org)
-    .replaceAll("@v3.2.0", `@${ref}`)
+    .replace(/@v\d+\.\d+\.\d+/g, `@${ref}`)
     .replace("governance-profile: enterprise", `governance-profile: ${profile}`);
 
   if (beContract) {

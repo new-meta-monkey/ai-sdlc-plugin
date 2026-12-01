@@ -46,7 +46,7 @@ Product repos stay clean. Governance cannot be bypassed. Team telemetry never su
    ```
 3. Tag the release:
    ```bash
-   git tag v3.2.0 && git push origin v3.2.0
+   git tag v3.2.1 && git push origin v3.2.1
    ```
 
 ### Developer machine (about 5 minutes per project)
@@ -114,4 +114,4 @@ Per project, in the Audit Hub Config Studio: **L1-guided** (weeks 1 to 4, about 
 
 ## Version
 
-**v3.2.0**
+**v3.2.1** — YAML validity fixes (skill frontmatter quoted, workflow escape corruption repaired so the secret scan and PR gate parse and run correctly), Snyk gate now blocks only on Critical findings (missing token or failed scan = NOT TESTED waiver, non-blocking), hardened self-eval (real frontmatter validation + corruption scans), MIT LICENSE. Caller templates and the installer now pin `@v3.2.1`.
