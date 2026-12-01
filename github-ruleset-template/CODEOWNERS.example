@@ -1,0 +1,8 @@
+# Protect AI-SDLC v3.2 governance hooks, CI gates, multi-agent configs & contracts
+/.github/workflows/ai-sdlc-gate.yml @YOUR-ORG/platform-architecture
+/.github/hooks/                     @YOUR-ORG/platform-architecture
+/.claude/                           @YOUR-ORG/platform-architecture
+/.codex/                            @YOUR-ORG/platform-architecture
+/pipeline-phases.json               @YOUR-ORG/platform-architecture
+/CONSTRAINTS.md                     @YOUR-ORG/tech-leads
+/contracts/                         @YOUR-ORG/tech-leads

@@ -1,0 +1,19 @@
+name: AI-SDLC Gate
+
+on:
+  pull_request:
+    branches: [main, master, release/*]
+  merge_group:
+    types: [checks_requested]
+
+jobs:
+  enforce:
+    # Pin to semantic release tag (@v3.2.0) so governance upgrades roll out predictably
+    uses: YOUR-ORG/ai-sdlc-plugin/.github/workflows/reusable-pr-governance.yml@v3.2.0
+    with:
+      stack: qa-playwright
+      governance-profile: enterprise
+      node-version: '24'
+      require-a11y: true
+      require-db-rollback: false
+    secrets: inherit
