@@ -47,7 +47,7 @@ Product repos stay clean. Governance cannot be bypassed. Team telemetry never su
    ```
 3. Tag the release:
    ```bash
-   git tag v3.3.1 && git push origin v3.3.1
+   git tag v3.3.2 && git push origin v3.3.2
    ```
 
 ### Developer machine (about 5 minutes per project)
@@ -112,10 +112,13 @@ Per project, in the Audit Hub Config Studio: **L1-guided** (weeks 1 to 4, about 
 
 - [Master Setup and Orchestration Guide](docs/AI-SDLC_v3.2_Master_Setup___Orchestration_Guide.md)
 - [Layer-by-Layer Setup and Usage Guide](docs/AI-SDLC-v3.2-Setup-and-Usage-Guide.md)
+- [v3.3 Changes & Curated Upstream Skills Adoption Guide](docs/AI-SDLC_v3.3_Changes___Curated_Skills_Adoption_Guide.md)
 
 ## Version
 
-**v3.3.1** — Removed the `be-test-strategist` persona and `be-contract-load-test` skill, with their PR-gate arm (the `require-be-contract-test` workflow input, the two optional backend contract test steps, the installer `--be-contract-test` flag, and the spring-boot/dotnet caller lines). The generic optional `BACKEND_TESTING` phase slot stays for teams that add their own backend testing skill. Caller templates and the installer now pin `@v3.3.1`.
+**v3.3.2** — Added the [v3.3 Changes & Curated Upstream Skills Adoption Guide](docs/AI-SDLC_v3.3_Changes___Curated_Skills_Adoption_Guide.md) to the repo docs: root-cause write-up of the v3.2 skill-loading failures, the curated-composition architecture, the full phase/stack mapping of adopted upstream skills, and sync/customize instructions. Caller templates and the installer now pin `@v3.3.2`.
+
+**v3.3.1** — Removed the `be-test-strategist` persona and `be-contract-load-test` skill, with their PR-gate arm (the `require-be-contract-test` workflow input, the two optional backend contract test steps, the installer `--be-contract-test` flag, and the spring-boot/dotnet caller lines). The generic optional `BACKEND_TESTING` phase slot stays for teams that add their own backend testing skill.
 
 **v3.3.0** — Curated upstream-skills composition (registry in `config/upstream-skills.json`, syncer `scripts/sync-upstream-skills.mjs`, stack `upstreamSkills[]` wiring, playbook references in start/deliver/router/setup); YAML-safe persona adapter generation (descriptions JSON-quoted by `build-adapters.mjs`); stricter self-eval (frontmatter slug/name-match/structural-char checks plus escape-corruption scans); skill descriptions rewritten in plain prose.
 

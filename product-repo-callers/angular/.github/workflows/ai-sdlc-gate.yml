@@ -8,8 +8,8 @@ on:
 
 jobs:
   enforce:
-    # Pin to semantic release tag (@v3.3.1) so governance upgrades roll out predictably
-    uses: YOUR-ORG/ai-sdlc-plugin/.github/workflows/reusable-pr-governance.yml@v3.3.1
+    # Pin to semantic release tag (@v3.3.2) so governance upgrades roll out predictably
+    uses: YOUR-ORG/ai-sdlc-plugin/.github/workflows/reusable-pr-governance.yml@v3.3.2
     with:
       stack: angular
       governance-profile: enterprise

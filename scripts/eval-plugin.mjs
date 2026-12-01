@@ -119,5 +119,5 @@ if (fs.existsSync(copilotDir)) {
 const agentsLines = fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8").split("\n").length;
 if (agentsLines > 150) errors.push(`AGENTS.md exceeds 150-line cache budget (${agentsLines} lines)`);
 
-console.log(`v3.3.1 Strict Self-Eval: ${jsonCount} JSONs, ${names.size} skills, AGENTS.md=${agentsLines} lines, ${scanned} files scanned. Errors: ${errors.length}`);
+console.log(`v3.3.2 Strict Self-Eval: ${jsonCount} JSONs, ${names.size} skills, AGENTS.md=${agentsLines} lines, ${scanned} files scanned. Errors: ${errors.length}`);
 if (errors.length) { errors.forEach((e) => console.error(` - ${e}`)); process.exit(1); }
