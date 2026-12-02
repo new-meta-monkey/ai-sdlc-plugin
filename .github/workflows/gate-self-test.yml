@@ -10,6 +10,10 @@ name: AI-SDLC Gate Self-Test
 on:
   pull_request:
     branches: [main]
+  # Manual dispatch runs the same gate outside a PR (ticket traceability is
+  # PR-only, so it is required only on pull_request events). This keeps the
+  # gate provable on demand, not only when a PR happens to trigger it.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,7 +27,7 @@ jobs:
     with:
       stack: sql-db
       governance-profile: enterprise
-      require-ticket-ref: true
+      require-ticket-ref: ${{ github.event_name == 'pull_request' }}
       require-snyk: true
       require-a11y: true
       require-db-rollback: true
