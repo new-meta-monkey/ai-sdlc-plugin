@@ -1,0 +1,28 @@
+# Self-test: runs this repo's own PR governance gate on every pull request to
+# main, so a workflow change that GitHub would reject (or a gate job that
+# silently stops running) shows up as a red check here instead of shipping.
+# The sql-db stack keeps the build job honest-but-light for this docs/scripts
+# repo; policy, Snyk gating and the verdict aggregator run for real.
+name: AI-SDLC Gate Self-Test
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+  security-events: write
+
+jobs:
+  gate:
+    name: Governance Gate (self-test)
+    uses: ./.github/workflows/reusable-pr-governance.yml
+    with:
+      stack: sql-db
+      governance-profile: enterprise
+      require-ticket-ref: true
+      require-snyk: true
+      require-a11y: true
+      require-db-rollback: true
+    secrets: inherit

@@ -1,4 +1,4 @@
-name: AI-SDLC Reusable PR Governance Gate (v3.2.1)
+name: AI-SDLC Reusable PR Governance Gate (v3.3.3)
 
 on:
   workflow_call:
@@ -254,36 +254,41 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       snyk-status: ${{ steps.snyk-scan.outputs.status }}
+    # GitHub forbids the secrets context inside `if:` conditions ("Unrecognized
+    # named-value: 'secrets'"), which rejects the whole workflow file before any
+    # job runs. Compute token presence once here; steps test the env value.
+    env:
+      SNYK_TOKEN_PRESENT: ${{ secrets.SNYK_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Pre-restore .NET Dependencies (Required by Snyk .NET)
-        if: inputs.stack == 'dotnet' && inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        if: inputs.stack == 'dotnet' && inputs.require-snyk && env.SNYK_TOKEN_PRESENT == 'true'
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ inputs.dotnet-version }}
 
       - name: Run dotnet restore for Snyk
-        if: inputs.stack == 'dotnet' && inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        if: inputs.stack == 'dotnet' && inputs.require-snyk && env.SNYK_TOKEN_PRESENT == 'true'
         run: dotnet restore
 
       - name: Pre-install Node Dependencies for Snyk
-        if: (inputs.stack == 'angular' || inputs.stack == 'react' || inputs.stack == 'qa-playwright') && inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        if: (inputs.stack == 'angular' || inputs.stack == 'react' || inputs.stack == 'qa-playwright') && inputs.require-snyk && env.SNYK_TOKEN_PRESENT == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
 
       - name: Run npm ci for Snyk
-        if: (inputs.stack == 'angular' || inputs.stack == 'react' || inputs.stack == 'qa-playwright') && inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        if: (inputs.stack == 'angular' || inputs.stack == 'react' || inputs.stack == 'qa-playwright') && inputs.require-snyk && env.SNYK_TOKEN_PRESENT == 'true'
         run: npm ci --ignore-scripts
 
       - name: Setup Snyk CLI
-        if: inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        if: inputs.require-snyk && env.SNYK_TOKEN_PRESENT == 'true'
         uses: snyk/actions/setup@master
 
       - name: Run Snyk Open Source (SCA) & Snyk Code (SAST)
         id: snyk-scan
-        if: inputs.require-snyk && secrets.SNYK_TOKEN != ''
+        if: inputs.require-snyk && env.SNYK_TOKEN_PRESENT == 'true'
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -368,7 +373,7 @@ jobs:
           NODE_EOF
 
       - name: Snyk Not Configured (Waived, Not Tested)
-        if: inputs.require-snyk && secrets.SNYK_TOKEN == ''
+        if: inputs.require-snyk && env.SNYK_TOKEN_PRESENT != 'true'
         run: |
           echo "::warning::SNYK_TOKEN is not configured. Snyk dependency (SCA) and code (SAST) scans were NOT TESTED. This gate is waived and non-blocking. Set the org secret SNYK_TOKEN to enable scanning."
           {
@@ -398,4 +403,4 @@ jobs:
             echo "::error::One or more AI-SDLC governance gates failed or were cancelled. PR merge is blocked."
             exit 1
           fi
-          echo "All AI-SDLC v3.2.1 server-side governance gates PASSED."
+          echo "All AI-SDLC v3.3.3 server-side governance gates PASSED."

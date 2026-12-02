@@ -47,7 +47,7 @@ Product repos stay clean. Governance cannot be bypassed. Team telemetry never su
    ```
 3. Tag the release:
    ```bash
-   git tag v3.3.2 && git push origin v3.3.2
+   git tag v3.3.3 && git push origin v3.3.3
    ```
 
 ### Developer machine (about 5 minutes per project)
@@ -116,7 +116,9 @@ Per project, in the Audit Hub Config Studio: **L1-guided** (weeks 1 to 4, about 
 
 ## Version
 
-**v3.3.2** — Added the [v3.3 Changes & Curated Upstream Skills Adoption Guide](docs/AI-SDLC_v3.3_Changes___Curated_Skills_Adoption_Guide.md) to the repo docs: root-cause write-up of the v3.2 skill-loading failures, the curated-composition architecture, the full phase/stack mapping of adopted upstream skills, and sync/customize instructions. Caller templates and the installer now pin `@v3.3.2`.
+**v3.3.3** — **Gate repair: the PR governance gate had never actually run on GitHub.** The reusable workflow tested `secrets.SNYK_TOKEN` inside step `if:` conditions; GitHub forbids the secrets context there and rejects the whole workflow file before any job runs ("Unrecognized named-value: 'secrets'"). Local YAML parsing and local Snyk tests could not catch this platform rule, so **product repos pinned at v3.3.2 or earlier have gates that never ran on GitHub — treat those releases as ungated and re-pin to v3.3.3**. Fix: token presence is computed once into a job-level env boolean (`SNYK_TOKEN_PRESENT`) and steps test the env value; behaviour is unchanged (token configured runs the scan, missing token waives as NOT TESTED, only Critical blocks). The strict eval now flags `secrets.` inside workflow `if:` conditions, proven with a negative test, and a new gate self-test workflow runs this repo's own gate on every pull request to main. Caller templates and the installer now pin `@v3.3.3`.
+
+**v3.3.2** — Added the [v3.3 Changes & Curated Upstream Skills Adoption Guide](docs/AI-SDLC_v3.3_Changes___Curated_Skills_Adoption_Guide.md) to the repo docs: root-cause write-up of the v3.2 skill-loading failures, the curated-composition architecture, the full phase/stack mapping of adopted upstream skills, and sync/customize instructions.
 
 **v3.3.1** — Removed the `be-test-strategist` persona and `be-contract-load-test` skill, with their PR-gate arm (the `require-be-contract-test` workflow input, the two optional backend contract test steps, the installer `--be-contract-test` flag, and the spring-boot/dotnet caller lines). The generic optional `BACKEND_TESTING` phase slot stays for teams that add their own backend testing skill.
 
