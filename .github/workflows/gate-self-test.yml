@@ -4,6 +4,8 @@
 # The sql-db stack keeps the build job honest-but-light for this docs/scripts
 # repo; policy, Snyk gating and the verdict aggregator run for real.
 name: AI-SDLC Gate Self-Test
+# Proof vehicle for v3.3.3: this workflow's green run on the fix PR is the
+# platform evidence that the repaired gate actually executes on GitHub.
 
 on:
   pull_request:
