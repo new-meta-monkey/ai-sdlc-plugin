@@ -2,7 +2,8 @@
 /**
  * Strict CI Self-Eval Validator for AI-SDLC v3.3.
  * Catches silent YAML frontmatter parse errors (unquoted ': ', leading brackets, invalid slugs, name/dir mismatch).
- * Also scans every text file for escape corruption (control bytes, orphan lines, tab indentation)
+ * Also scans every text file for escape corruption (control bytes, orphan lines, tab indentation),
+ * flags the GitHub-forbidden secrets context inside workflow `if:` conditions,
  * and enforces Anthropic skill rules (name <= 64 chars, no angle brackets in descriptions).
  */
 import fs from "node:fs";
@@ -66,6 +67,10 @@ for (const f of allFiles) {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (/^\t/.test(line) || /^ +\t/.test(line)) errors.push(`Tab indentation in ${rel(f)} line ${i + 1} (YAML forbids tabs for indentation)`);
+      // GitHub Actions forbids the secrets context in `if:` conditions (job or step level):
+      // the platform rejects the whole workflow file ("Unrecognized named-value: 'secrets'")
+      // before any job runs, and no YAML parser catches it. Compute booleans into env instead.
+      if (/^\s*if:.*\bsecrets\./.test(line)) errors.push(`Secrets context in if: condition in ${rel(f)} line ${i + 1} (GitHub rejects the workflow file; compute a boolean into env at job level and test env instead)`);
       // Orphan line: column-0 text that is not a key, list item, comment, or document marker
       // usually means a block scalar was broken by a flattened \n escape.
       if (line.length > 0 && !/^\s/.test(line) && !/^[A-Za-z0-9_"'-][^:]*:/.test(line) && !line.startsWith("- ") && !line.startsWith("#") && line !== "---" && line !== "...") {
@@ -119,5 +124,5 @@ if (fs.existsSync(copilotDir)) {
 const agentsLines = fs.readFileSync(path.join(ROOT, "AGENTS.md"), "utf8").split("\n").length;
 if (agentsLines > 150) errors.push(`AGENTS.md exceeds 150-line cache budget (${agentsLines} lines)`);
 
-console.log(`v3.3.2 Strict Self-Eval: ${jsonCount} JSONs, ${names.size} skills, AGENTS.md=${agentsLines} lines, ${scanned} files scanned. Errors: ${errors.length}`);
+console.log(`v3.3.3 Strict Self-Eval: ${jsonCount} JSONs, ${names.size} skills, AGENTS.md=${agentsLines} lines, ${scanned} files scanned. Errors: ${errors.length}`);
 if (errors.length) { errors.forEach((e) => console.error(` - ${e}`)); process.exit(1); }
